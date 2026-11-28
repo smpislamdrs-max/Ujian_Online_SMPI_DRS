@@ -1,0 +1,3163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CBT Online - Aplikasi Ujian Sekolah</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- KaTeX: render rumus matematika pada soal (mis. $x^2$, \frac, \sqrt) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <style>
+    .preview-matematika { background:#f8f9fa; border:1px dashed #c6d4e1; border-radius:.5rem; padding:.75rem 1rem; min-height:44px; font-size:1.05rem; line-height:1.8; }
+    .preview-matematika:empty::before { content:"Pratinjau rumus akan tampil di sini saat Anda mengetik soal..."; color:#9aa5b1; font-size:.85rem; }
+    .preview-gambar-soal { max-height:160px; max-width:240px; object-fit:contain; border:1px solid #dee2e6; border-radius:.5rem; padding:3px; background:#fff; }
+    .bantuan-rumus { font-size:.82rem; }
+    .bantuan-rumus code { background:#eef2f7; padding:1px 5px; border-radius:4px; }
+    .katex { font-size: 1.05em; }
+  </style>
+  <style>
+    body { background-color: #f8f9fc; font-family: 'Arial', sans-serif; min-height: 100vh; }
+    .sidebar { min-height: 100vh; color: #fff; }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    /* Gaya dasar nomor navigasi */
+.nomor-nav {
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  text-align: center;
+  margin: 5px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: all 0.2s ease;
+}
+
+/* 1. KONDISI SUDAH DIJAWAB: Warna Hijau Penting (!important) */
+.nomor-nav.terjawab {
+  background-color: #198754 !important; /* Hijau Sukses Bootstrap */
+  color: white !important;
+  border: 1px solid #146c43;
+}
+
+/* 2. KONDISI SEDANG AKTIF DIBUKA: Warna Biru */
+.nomor-nav.aktif {
+  background-color: #0d6efd !important; /* Biru Utama Bootstrap */
+  color: white !important;
+  border: 1px solid #0a58ca;
+  box-shadow: 0 0 8px rgba(13, 110, 253, 0.5);
+}
+
+/* 3. KONDISI SEDANG AKTIF DAN JUGA SUDAH DIJAWAB: Tetap Biru bercampur border atau warna penanda khusus */
+.nomor-nav.terjawab.aktif {
+  background-color: #0d6efd !important; 
+  color: white !important;
+  border: 2px solid #198754; /* Border Hijau agar tahu nomor aktif ini sudah ada isinya */
+}
+    .img-soal { max-width: 100%; height: auto; max-height: 250px; object-fit: contain; display: block; margin: 10px 0; }
+    
+    /* ========== PERBAIKAN TAMPILAN MOBILE SIDEBAR ========== */
+    .btn-toggle-sidebar { display: none; }
+    #adm-sidebar { transition: max-height 0.3s ease, padding 0.3s ease; }
+    @media (max-width: 767.98px) {
+      .btn-toggle-sidebar { display: inline-flex; align-items: center; justify-content: center; }
+      #adm-sidebar { min-height: auto !important; max-height: 0; overflow: hidden; padding-top: 0 !important; padding-bottom: 0 !important; }
+      #adm-sidebar.sidebar-open { max-height: 1000px; padding-top: 1rem !important; padding-bottom: 1rem !important; overflow-y: auto; }
+      #view-admin .col-md-9.col-lg-10 { padding: 1rem !important; }
+    }
+    /* ========== AKHIR PERBAIKAN MOBILE ========== */
+    
+    /* ========== PERBAIKAN TAMPILAN MOBILE SIDEBAR ========== */
+    /* Tombol hamburger - hanya muncul di layar kecil */
+    .btn-toggle-sidebar {
+      display: none;
+    }
+    
+    /* Sidebar default: tampil normal di desktop */
+    #adm-sidebar {
+      transition: transform 0.3s ease, max-height 0.3s ease;
+    }
+    
+    @media (max-width: 767.98px) {
+      /* Tampilkan tombol hamburger di mobile */
+      .btn-toggle-sidebar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      
+      /* Sidebar di mobile: sembunyikan secara default, bisa di-toggle */
+      #adm-sidebar {
+        min-height: auto !important;
+        max-height: 0;
+        overflow: hidden;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      
+      /* Saat sidebar aktif/dibuka di mobile */
+      #adm-sidebar.sidebar-open {
+        max-height: 1000px;
+        padding-top: 1rem !important;
+        padding-bottom: 1rem !important;
+        overflow-y: auto;
+      }
+      
+      /* Konten di mobile: hilangkan padding kiri-kanan agar lebih luas */
+      #view-admin .col-md-9.col-lg-10 {
+        padding: 1rem !important;
+      }
+    }
+    /* ========== AKHIR PERBAIKAN MOBILE ========== */
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================== -->
+  <!-- 1. VIEW LOGIN                                            -->
+  <!-- ======================================================== -->
+  <div id="view-login" class="view-section active">
+    <div class="container d-flex flex-column align-items-center justify-content-center" style="margin-top: 5%;">
+      <div class="card shadow-lg p-4 text-center" style="max-width: 400px; width: 100%; border-radius: 15px;">
+        <img id="login-logo" src="https://picsum.photos/200" class="mx-auto mb-3 shadow-sm" style="width: 90px; height: 90px; object-fit: contain; background-color: #fff; padding: 4px; border-radius: 50%;">
+        <h4 id="login-judul" class="fw-bold mb-4">SMP Islam Darussalam</h4>
+        <form id="formLogin" onsubmit="event.preventDefault(); srvLogin();">
+          <div class="mb-3 text-start">
+            <label class="form-label">Username</label>
+            <input type="text" id="login-user" class="form-control" required placeholder="Masukkan username">
+          </div>
+          <div class="mb-3 text-start">
+            <label class="form-label">Password</label>
+            <div class="input-group">
+              <input type="password" id="login-pass" class="form-control" required placeholder="Masukkan password">
+              <button class="btn btn-outline-secondary" type="button" onclick="togglePass('login-pass')"><i class="bi bi-eye"></i></button>
+            </div>
+          </div>
+          <div class="form-check form-switch mb-3 text-start">
+            <input class="form-check-input" type="checkbox" id="login-isGuru" onchange="toggleTokenField()">
+            <label class="form-check-label" for="login-isGuru">Login sebagai Guru / Admin</label>
+          </div>
+          <div class="mb-4 text-start" id="box-token">
+            <label class="form-label">Token Ujian</label>
+            <input type="text" id="login-token" class="form-control" placeholder="Masukkan token">
+          </div>
+          <button type="submit" class="btn btn-primary w-100 py-2 fw-bold" id="btn-login-submit">MASUK</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- 2. VIEW ADMIN                                            -->
+  <!-- ======================================================== -->
+  <div id="view-admin" class="view-section">
+    <div class="container-fluid">
+      <div class="row">
+        
+        <!-- SIDEBAR KIRI -->
+        <div class="col-md-3 col-lg-2 sidebar p-3" id="adm-sidebar" style="background-color: #155724; min-height: 100vh;">
+          <div class="text-center mb-4">
+            <img id="adm-logo" src="https://picsum.photos/60" class="mb-2 shadow-sm" style="width: 65px; height: 65px; object-fit: contain; background-color: #fff; padding: 4px; border-radius: 50%;">
+            <h6 id="adm-nama" class="fw-bold m-0" style="color: #ffc107;">-</h6>
+            <small class="text-white-50">Admin/Guru</small>
+          </div>
+          <hr class="text-white">
+          <ul class="nav flex-column gap-2">
+            <li class="nav-item"><a class="nav-link text-white" href="#" onclick="switchAdminTab('dash')"><i class="bi bi-speedometer2 me-2"></i> Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link text-white fw-bold text-warning" href="#" onclick="switchAdminTab('user')"><i class="bi bi-people me-2"></i> Manajemen User</a></li>
+            <li class="nav-item"><a class="nav-link text-white" href="#" onclick="switchAdminTab('jadwal'); if(typeof muatDataJadwalOtomatis === 'function') muatDataJadwalOtomatis();"><i class="bi bi-calendar-event me-2"></i> Jadwal Ujian</a></li>
+            <li class="nav-item"><a class="nav-link text-white" href="#" onclick="switchAdminTab('soal')"><i class="bi bi-file-earmark-text me-2"></i> Bank Soal</a></li>
+            <li class="nav-item"><a class="nav-link text-white" href="#" onclick="switchAdminTab('hasil'); if(typeof muatHasilUjian === 'function') muatHasilUjian();"><i class="bi bi-trophy me-2"></i> Hasil Ujian</a></li>
+            <li class="nav-item"><a class="nav-link text-white" href="#" onclick="switchAdminTab('konfig')"><i class="bi bi-gear me-2"></i> Konfigurasi</a></li>
+            <li class="nav-item mt-4"><a class="nav-link text-danger fw-bold bg-light rounded p-2" href="#" onclick="logout()"><i class="bi bi-box-arrow-left me-2"></i> Keluar</a></li>
+          </ul>
+        </div>
+        
+        <!-- AREA KONTEN KANAN -->
+        <div class="col-md-9 col-lg-10 p-4">
+          
+          <!-- HEADER KONTEN -->
+          <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+            <div class="d-flex align-items-center gap-2">
+              <button class="btn btn-success btn-sm btn-toggle-sidebar" type="button" onclick="toggleSidebarMobile()" aria-label="Toggle Menu">
+                <i class="bi bi-list fs-4"></i>
+              </button>
+              <h2 id="adm-title-tab" class="fw-bold text-dark m-0">Manajemen User</h2>
+            </div>
+            <div class="text-end">
+              <h5 class="m-0 fw-bold" id="realtime-clock">00:00:00</h5>
+              <small class="text-muted" id="realtime-date">-</small>
+            </div>
+          </div>
+
+          <!-- TAB 1: DASHBOARD -->
+          <div id="tab-dash" class="tab-adm-content d-none">
+            <div class="row g-3">
+              <div class="col-6 col-lg-3"><div class="card p-3 bg-primary text-white shadow-sm"><h6>Total User</h6><h2 id="dash-user">0</h2></div></div>
+              <div class="col-6 col-lg-3"><div class="card p-3 bg-success text-white shadow-sm"><h6>Siswa Aktif Ujian</h6><h2 id="dash-aktif">0</h2></div></div>
+              <div class="col-6 col-lg-3"><div class="card p-3 bg-warning text-dark shadow-sm"><h6>Jadwal Ujian</h6><h2 id="dash-jadwal">0</h2></div></div>
+              <div class="col-6 col-lg-3"><div class="card p-3 bg-info text-white shadow-sm"><h6>Total Soal</h6><h2 id="dash-soal">0</h2></div></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: MANAJEMEN USER -->
+          <div id="tab-user" class="tab-adm-content">
+            <div class="card p-3 shadow-sm mb-3 border-start border-success border-4">
+              <h5 class="fw-bold text-success" id="title-form-user">Tambah User Baru</h5>
+              <form id="formUser" onsubmit="event.preventDefault(); aksiSimpanUser();" class="row g-2">
+                <input type="hidden" id="u-old-username">
+                <div class="col-md-3"><label class="small fw-bold">Username</label><input type="text" id="u-username" class="form-control" required></div>
+                <div class="col-md-3"><label class="small fw-bold">Password</label><input type="text" id="u-password" class="form-control" required></div>
+                <div class="col-md-3"><label class="small fw-bold">Nama Lengkap</label><input type="text" id="u-nama" class="form-control" required></div>
+                <div class="col-md-3">
+                  <label class="small fw-bold">Role Akun</label>
+                  <select id="u-role" class="form-select" onchange="toggleRoleForm()" required>
+                    <option value="Siswa">Siswa</option>
+                    <option value="Guru">Guru</option>
+                  </select>
+                </div>
+                <div class="col-md-3" id="box-u-kelas"><label class="small fw-bold">Kelas</label><input type="text" id="u-kelas" class="form-control" placeholder="Contoh: VII / 7A"></div>
+                <div class="col-md-3" id="box-u-ruang"><label class="small fw-bold">Ruang Ujian</label><input type="text" id="u-ruang" class="form-control" placeholder="Contoh: Ruang 1 / Lab Komputer"></div>
+                <div class="col-md-3 d-none" id="box-u-tugas"><label class="small fw-bold">Tugas Mengajar</label><input type="text" id="u-tugas" class="form-control" placeholder="Contoh: Pkn / Matematika"></div>
+                <div class="col-md-3"><label class="small fw-bold">Upload Foto Akun</label><input type="file" id="u-foto" class="form-control" accept="image/*"></div>
+                <div class="col-md-2 d-flex align-items-end">
+                  <button type="submit" class="btn btn-success w-100" id="btn-submit-user">Simpan Akun</button>
+                  <button type="button" class="btn btn-secondary d-none ms-2" id="btn-batal-user" onclick="resetFormUser()">Batal</button>
+                </div>
+              </form>
+            </div>
+            
+            <div class="card p-3 shadow-sm">
+              <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-3">
+                <input type="text" id="cari-user" class="form-control w-50" placeholder="Cari berdasarkan nama..." onkeyup="renderUserList()">
+                <button class="btn btn-primary btn-sm px-3" onclick="cetakSemuaKartu()"><i class="bi bi-printer-fill"></i> Cetak Semua Kartu Ujian</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-bordered table-striped align-middle">
+                  <thead class="table-success"><tr><th>Foto</th><th>Username</th><th>Nama</th><th>Role</th><th>Kelas/Tugas</th><th>Ruang</th><th>Aksi</th></tr></thead>
+                  <tbody id="tabel-user-data"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: JADWAL UJIAN -->
+          <div id="tab-jadwal" class="tab-adm-content d-none">
+            <div class="card p-3 shadow-sm mb-3">
+              <h5 class="fw-bold">Buat Jadwal Ujian</h5>
+              <form id="formJadwal" onsubmit="event.preventDefault(); jalurSimpanJadwal(this);" class="row g-2">
+                <input type="hidden" id="j-id-tersembunyi" value="">
+                <div class="col-md-2"><input type="text" id="j-mapel" class="form-control" placeholder="Mata Pelajaran" required></div>
+                <div class="col-md-2"><input type="text" id="j-kelas" class="form-control" placeholder="Kelas" required></div>
+                <div class="col-md-2"><input type="datetime-local" id="j-mulai" class="form-control" required></div>
+                <div class="col-md-2"><input type="datetime-local" id="j-selesai" class="form-control" required></div>
+                <div class="col-md-1"><input type="text" id="j-token" class="form-control" placeholder="Token" required></div>
+                <div class="col-md-1"><input type="number" id="j-durasi" class="form-control" placeholder="Menit" required></div>
+                <div class="col-md-2 d-flex gap-1">
+                  <button type="submit" class="btn btn-primary w-100" id="btn-jadwal-utama">Buat</button>
+                  <button type="button" class="btn btn-secondary d-none" id="btn-jadwal-batal" onclick="batalModeEditJadwal()">Batal</button>
+                </div>
+              </form>
+            </div>
+            
+            <div class="table-responsive mt-4 bg-white p-3 rounded shadow-sm">
+              <table class="table table-striped table-hover align-middle">
+                <thead class="table-light">
+                  <tr><th>ID</th><th>Mapel</th><th>Kelas</th><th>Waktu Pelaksanaan</th><th>Token</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="tabel-jadwal-body">
+                  <tr><td colspan="7" class="text-center text-muted">Sedang memuat data jadwal...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 4: BANK SOAL -->
+          <div id="tab-soal" class="tab-adm-content d-none">
+            <div class="card p-3 shadow-sm mb-3">
+              <h5 class="fw-bold">Input Soal Manual</h5>
+              <form id="formSoal" onsubmit="event.preventDefault(); JALUR_PROSES_SIMPAN_SOAL(this);" class="row g-2">
+                <input type="hidden" id="s-row-id" value="">
+                <input type="hidden" id="s-id-tersembunyi" value="">
+
+                <div class="col-md-3"><input type="text" id="s-mapel" class="form-control" placeholder="Mapel" required></div>
+                <div class="col-md-3"><input type="text" id="s-kelas" class="form-control" placeholder="Kelas" required></div>
+                <div class="col-md-3">
+                  <select id="s-tipe" class="form-select" onchange="toggleOpsiSoal()" required>
+                    <option value="PG">Pilihan Ganda (PG)</option>
+                    <option value="Essay">Essay</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="small fw-bold d-block">Upload Gambar Soal <span class="text-muted">(maks. 2 MB)</span></label>
+                  <input type="file" id="s-gambar" name="s-gambar" class="form-control" accept="image/*" onchange="pilihGambarSoal(this)">
+                </div>
+                <div class="col-md-3">
+                  <label class="small fw-bold d-block">Atau Tempel Link Gambar Drive</label>
+                  <input type="text" id="s-gambar-url" class="form-control" placeholder="https://drive.google.com/file/d/ID/view?usp=sharing">
+                </div>
+                <div class="col-12" id="box-preview-gambar-soal" style="display:none;">
+                  <img id="preview-gambar-soal" class="preview-gambar-soal" alt="Pratinjau gambar soal">
+                  <button type="button" class="btn btn-sm btn-outline-danger ms-2" onclick="hapusPilihanGambarSoal()">Hapus pilihan gambar</button>
+                </div>
+                <div class="col-12">
+                  <label class="small fw-bold">Pertanyaan / Soal</label>
+                  <textarea id="s-soal" class="form-control" rows="2" placeholder="Contoh: Hasil dari $\frac{2}{3} + \frac{1}{6}$ adalah ..." required oninput="perbaruiPreviewRumus()"></textarea>
+                </div>
+                <div class="col-12">
+                  <div class="bantuan-rumus text-muted mb-1">
+                    <i class="bi bi-info-circle me-1"></i>
+                    <strong>Tips rumus matematika:</strong> ketik di dalam <code>$ ... $</code> untuk rumus sejajar (mis. <code>$x^2 + 2x + 1 = 0$</code>, <code>$\sqrt{16} = 4$</code>, <code>$\frac{a}{b}$</code>) atau <code>$$ ... $$</code> untuk rumus baru baris.
+                    Tanggal dan teks biasa diketik langsung (mis. <code>17 Agustus 1945</code>). Rumus otomatis dirender rapi di halaman ujian siswa.
+                  </div>
+                  <div id="preview-matematika" class="preview-matematika"></div>
+                </div>
+                <div class="col-md-4 box-pg"><input type="text" id="s-a" class="form-control" placeholder="Opsi A (boleh pakai rumus $...$)"></div>
+                <div class="col-md-4 box-pg"><input type="text" id="s-b" class="form-control" placeholder="Opsi B"></div>
+                <div class="col-md-4 box-pg"><input type="text" id="s-c" class="form-control" placeholder="Opsi C"></div>
+                <div class="col-md-4 box-pg"><input type="text" id="s-d" class="form-control" placeholder="Opsi D"></div>
+                <div class="col-md-4 box-pg"><input type="text" id="s-e" class="form-control" placeholder="Opsi E"></div>
+                <div class="col-md-4 box-pg"><input type="text" id="s-kunci" class="form-control" placeholder="Kunci Jawaban PG (A/B/C/D/E)"></div>
+                <div class="col-12 d-none" id="box-s-essay"><textarea id="s-kunci-essay" class="form-control" rows="2" placeholder="Ekspektasi Jawaban Kata Kunci Essay"></textarea></div>
+                
+                <div class="col-12 d-flex gap-2">
+                  <button type="submit" class="btn btn-success" id="btn-simpan-utama">Simpan Soal Baru</button>
+                  <button type="button" class="btn btn-warning text-white d-none" id="btn-update-edit" onclick="prosesUpdateSoal()">Simpan Perubahan (Edit)</button>
+                  <button type="button" class="btn btn-secondary d-none" id="btn-batal-edit" onclick="batalModeEditSoal()">Batal</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- IMPORT EXCEL -->
+            <div class="card p-3 shadow-sm mb-3 border-0 bg-white">
+              <h5 class="fw-bold text-primary mb-3"><i class="bi bi-file-earmark-excel me-1"></i> Import Soal via Excel</h5>
+              <div class="row align-items-center g-2">
+                <div class="col-md-6"><input type="file" id="fileExcelSoal" accept=".xlsx, .xls" class="form-control"></div>
+                <div class="col-md-6 d-flex gap-2">
+                  <button type="button" class="btn btn-success" onclick="prosesImportExcel()"><i class="bi bi-upload me-1"></i> Unggah & Import</button>
+                  <button type="button" class="btn btn-outline-primary" onclick="unduhTemplateExcel()"><i class="bi bi-download me-1"></i> Unduh Template Excel</button>
+                </div>
+                <div class="col-12 form-text mt-1 mb-0">
+                  Kolom <strong>Gambar (URL)</strong> boleh diisi link Google Drive yang sudah dibagikan (<code>https://drive.google.com/file/d/ID/view?usp=sharing</code>) &mdash; otomatis diubah ke tautan gambar. Soal boleh memuat rumus <code>$...$</code>.
+                </div>
+              </div>
+            </div>
+
+            <div class="card mt-4 shadow-sm border-0">
+              <div class="card-header bg-white d-flex justify-content-between align-items-center py-3 border-bottom">
+                <h6 class="m-0 fw-bold text-primary"><i class="bi bi-folder2-open me-2"></i> Struktur Folder Bank Soal</h6>
+                <button class="btn btn-sm btn-primary shadow-sm" onclick="muatStrukturBankSoal()"><i class="bi bi-arrow-clockwise me-1"></i> Perbarui Tampilan</button>
+              </div>
+              <div class="card-body bg-light-subtle">
+                <div class="accordion" id="indukAccordionSoal"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: HASIL UJIAN (PERBAIKAN DIBUNGKUS DENGAN tab-hasil) -->
+          <div id="tab-hasil" class="tab-adm-content d-none">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h4 class="fw-bold text-success m-0"><i class="bi bi-trophy me-2"></i> Rekapitulasi Hasil Ujian</h4>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-success" onclick="downloadHasilExcel()"><i class="bi bi-file-earmark-excel me-1"></i> Download Excel</button>
+                <button type="button" class="btn btn-success" onclick="muatHasilUjian()"><i class="bi bi-arrow-clockwise me-1"></i> Refresh Data</button>
+              </div>
+            </div>
+
+            <div class="card p-3 shadow-sm mb-3 border-0 bg-white">
+              <div class="row g-2">
+                <div class="col-md-4"><input type="text" id="filter-nama" class="form-control" placeholder="Cari Nama Siswa..." onkeyup="terapkanFilterHasil()"></div>
+                <div class="col-md-4">
+                  <select id="filter-kelas" class="form-select" onchange="terapkanFilterHasil()">
+                    <option value="">-- Semua Kelas --</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <select id="filter-mapel" class="form-select" onchange="terapkanFilterHasil()">
+                    <option value="">-- Semua Mapel --</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive bg-white p-3 rounded shadow-sm">
+              <table class="table table-striped table-hover align-middle mb-0" id="tabel-hasil-ujian">
+                <thead class="table-dark">
+                  <tr><th>Nama Siswa</th><th>Kelas</th><th>Mapel</th><th>Benar/Total</th><th>Nilai</th><th>Status Keamanan</th></tr>
+                </thead>
+                <tbody id="tabel-hasil-body">
+                  <tr><td colspan="6" class="text-center text-muted">Sedang memuat data hasil...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 6: KONFIGURASI -->
+          <div id="tab-konfig" class="tab-adm-content d-none">
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-gear me-2"></i> Konfigurasi Aplikasi</h5>
+            <div class="card p-3 shadow-sm border-0" style="max-width: 500px;">
+              <form id="formKonfig" onsubmit="event.preventDefault(); aksiSimpanKonfig();">
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Nama Instansi</label>
+                  <input type="text" id="cfg-judul" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Upload Logo Instansi</label>
+                  <input type="file" id="cfg-logo" class="form-control" accept="image/*">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Warna Menu Utama</label>
+                  <input type="color" id="cfg-wMenu" class="form-control form-control-color">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Warna Sidebar</label>
+                  <input type="color" id="cfg-wSide" class="form-control form-control-color">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Alamat Sekolah</label>
+                  <textarea id="cfg-alamat" class="form-control" rows="2" placeholder="Masukkan alamat lengkap sekolah"></textarea>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Link Web Ujian</label>
+                  <input type="url" id="cfg-link" class="form-control" placeholder="https://link-ujian-sekolah.com">
+                  <div class="form-text">Link ini akan dijadikan QR Code di kartu ujian</div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Judul Kartu Ujian</label>
+                  <input type="text" id="cfg-judulKartu" class="form-control" placeholder="Contoh: Penilaian Sumatif Akhir Semester">
+                  <div class="form-text">Teks yang muncul di bagian atas kartu ujian</div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Simpan Konfigurasi Permanen</button>
+                <button type="button" class="btn btn-outline-secondary w-100 mt-2" id="btn-setup-otomatis" onclick="aksiSetupOtomatis(this)">
+                  <i class="bi bi-cloud-arrow-up me-1"></i> Siapkan Database & Folder Gambar Otomatis
+                </button>
+                <div class="form-text mt-2" id="info-setup" style="display:none;"></div>
+                <div class="form-text mt-1">Tombol ini membuat Spreadsheet (5 sheet + header) dan folder Drive <code>CBT_ASSETS</code> (gambar_soal, foto_user, logo_sekolah) bila belum ada. Data lama yang sudah ada tidak ditimpa.</div>
+              </form>
+            </div>
+          </div>
+
+        </div> <!-- MENUTUP KONTEN KANAN col-md-9 -->
+      </div> <!-- MENUTUP row -->
+    </div> <!-- MENUTUP container-fluid -->
+  </div> <!-- MENUTUP view-admin -->
+
+  <!-- ======================================================== -->
+  <!-- 3. VIEW CLIENT SISWA                                     -->
+  <!-- ======================================================== -->
+  <div id="view-siswa" class="view-section">
+    <nav class="navbar navbar-dark bg-dark px-3 py-2">
+      <div class="container-fluid">
+        <span class="navbar-brand mb-0 h1" id="sis-head-title">CBT CLIENT SISWA</span>
+        <div class="text-white text-end">
+          <div class="fw-bold text-warning" id="sis-timer" style="font-size: 1.2rem;">00:00</div>
+          <small id="sis-realtime-clock"></small>
+        </div>
+      </div>
+    </nav>
+    
+    <div class="container-fluid mt-3">
+      <div class="row">
+        <div class="col-md-8 col-lg-9 mb-3">
+          <div class="card shadow-sm p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+              <h5 class="fw-bold text-primary" id="sis-nomor-display">Soal No. 1</h5>
+              <span class="badge bg-secondary" id="sis-tipe-display">Pilihan Ganda</span>
+            </div>
+            <div id="sis-area-soal-konten"></div>
+          </div>
+        </div>
+        
+        <div class="col-md-4 col-lg-3">
+          <div class="card shadow-sm p-3 mb-3 text-center">
+            <h6 class="fw-bold" id="sis-nama">-</h6>
+            <p class="text-muted m-0" id="sis-meta">-</p>
+            <hr>
+            <div id="box-navigasi-nomor" class="mb-3 text-start"></div>
+            <button class="btn btn-danger w-100 fw-bold py-2 shadow" onclick="konfirmasiSelesaiUjian()">SELESAI MENGERJAKAN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL HASIL AKHIR                                         -->
+  <!-- ======================================================== -->
+  <div class="modal fade" id="modalHasil" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-center p-4">
+        <h3 class="fw-bold text-success" id="mdl-res-status">Ujian Selesai!</h3>
+        <hr>
+        <h5 id="mdl-res-nama">Nama: -</h5>
+        <h6 id="mdl-res-meta">Kelas: - | Mapel: -</h6>
+        <div class="my-3"><span class="display-4 fw-bold text-primary" id="mdl-res-nilai">0</span></div>
+        <p id="mdl-res-detail" class="text-dark fw-bold">Benar 0 dari 0 Soal</p>
+        <button class="btn btn-primary w-100" onclick="tutupModalHasil()">Kembali ke Halaman Utama</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let AppConfig = {};
+    let ActiveUser = {};
+    let ActiveJadwal = {};
+    let ListSoalUjian = [];
+    let JawabanSiswa = {};
+    let IndexSoalAktif = 0;
+    let CountdownInterval = null;
+    let StateUserList = [];
+
+// ============================================================
+// KONFIGURASI BACKEND & MODE HOSTING
+// ------------------------------------------------------------
+// Cara pakai:
+// 1) Dibuka dari dalam Google Apps Script (Web App /exec):
+//    biarkan GAS_WEB_APP_URL kosong -> otomatis pakai google.script.run.
+// 2) Di-host di GitHub Pages / hosting statis lain:
+//    isi GAS_WEB_APP_URL dengan URL Web App Apps Script Anda (akhiran /exec),
+//    mis. "https://script.google.com/macros/s/ABC123def/exec".
+//    Semua panggilan otomatis lewat fetch POST ke endpoint doPost Code.gs.
+// ============================================================
+const GAS_WEB_APP_URL = "";
+
+// Shim: meniru google.script.run (withSuccessHandler/withFailureHandler)
+// di atas fetch supaya kode lama tidak perlu diubah saat di-host statis.
+function _buatShimRun(baseUrl) {
+  function buatPemanggil() {
+    const state = { sukses: null, gagal: null };
+    const api = {
+      withSuccessHandler(cb) { state.sukses = cb; return api; },
+      withFailureHandler(cb) { state.gagal = cb; return api; }
+    };
+    return new Proxy(api, {
+      get(target, prop) {
+        if (prop in target) return target[prop];
+        return function (...args) {
+          fetch(baseUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ fn: prop, args: args })
+          })
+          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+          .then(function (data) {
+            if (data && data.__error) {
+              const err = new Error(data.__error);
+              if (state.gagal) state.gagal(err); else console.error(err);
+            } else if (state.sukses) {
+              state.sukses(data);
+            }
+          })
+          .catch(function (err) { if (state.gagal) state.gagal(err); else console.error(err); });
+        };
+      }
+    });
+  }
+  return { get run() { return buatPemanggil(); } };
+}
+
+// Shim cadangan saat dibuka di hosting statis TANPA URL backend:
+// mencegah error "google is not defined"; tidak mengirim data apa pun.
+function _buatShimDummy() {
+  function buatPemanggil() {
+    const state = { sukses: null, gagal: null };
+    const api = {
+      withSuccessHandler(cb) { state.sukses = cb; return api; },
+      withFailureHandler(cb) { state.gagal = cb; return api; }
+    };
+    return new Proxy(api, {
+      get(target, prop) {
+        if (prop in target) return target[prop];
+        return function () {
+          const pesan = "Backend Google Apps Script belum dikonfigurasi. " +
+            "Isi GAS_WEB_APP_URL dengan URL Web App (akhiran /exec) pada index.html.";
+          console.warn(pesan);
+          if (state.gagal) state.gagal(new Error(pesan));
+        };
+      }
+    });
+  }
+  return { get run() { return buatPemanggil(); } };
+}
+
+if (!(window.google && window.google.script && window.google.script.run)) {
+  window.google = window.google || {};
+  if (GAS_WEB_APP_URL && GAS_WEB_APP_URL.trim() !== "") {
+    window.google.script = _buatShimRun(GAS_WEB_APP_URL.trim());
+  } else {
+    window.google.script = _buatShimDummy();
+  }
+}
+
+// ================= UTIL TEKS, GAMBAR & RUMUS =================
+const MAX_UKURAN_GAMBAR = 2 * 1024 * 1024; // 2 MB per file gambar
+
+function escHtml(teks) {
+  return String(teks == null ? "" : teks)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+// Mengubah berbagai bentuk link Google Drive menjadi URL gambar yang bisa
+// langsung ditampilkan: https://lh3.googleusercontent.com/d/<FILE_ID>
+function normalisasiLinkGambar(url) {
+  if (!url) return "";
+  let s = String(url).trim();
+  if (!s) return "";
+  if (/^https?:\/\/(lh3|lh4|lh5)\.googleusercontent\.com\//i.test(s)) return s;
+  let m = s.match(/\/file\/d\/([A-Za-z0-9_\-]+)/) || s.match(/[?&]id=([A-Za-z0-9_\-]+)/);
+  if (m && m[1]) return "https://lh3.googleusercontent.com/d/" + m[1];
+  return s;
+}
+
+// Validasi ukuran gambar di sisi client (maks 2 MB)
+function validasiUkuranGambar(file, label) {
+  if (!file) return true;
+  if (file.size > MAX_UKURAN_GAMBAR) {
+    alert((label || "Ukuran file") + " melebihi batas maksimal 2 MB (ukuran sekarang " +
+      (file.size / 1024 / 1024).toFixed(2) + " MB). Silakan kompres gambar terlebih dahulu.");
+    return false;
+  }
+  return true;
+}
+
+// Konfigurasi KaTeX: rumus ditulis dengan $...$, $$...$$, \(...\), \[...\]
+const KATEX_OPSI = {
+  delimiters: [
+    { left: "$$", right: "$$", display: true },
+    { left: "\\[", right: "\\]", display: true },
+    { left: "\\(", right: "\\)", display: false },
+    { left: "$", right: "$", display: false }
+  ],
+  throwOnError: false,
+  ignoredTags: ["script", "style", "textarea", "pre", "code"]
+};
+
+function renderMathAll(container) {
+  if (!container || typeof renderMathInElement !== "function") return;
+  try { renderMathInElement(container, KATEX_OPSI); }
+  catch (e) { console.warn("Gagal merender rumus:", e); }
+}
+
+// Pratinjau rumus langsung di form Input Soal Manual
+function perbaruiPreviewRumus() {
+  const box = document.getElementById("preview-matematika");
+  if (!box) return;
+  const nilai = (document.getElementById("s-soal").value || "").trim();
+  box.innerHTML = nilai ? escHtml(nilai).replace(/\r?\n/g, "<br>") : "";
+  renderMathAll(box);
+}
+
+// Pratinjau gambar yang dipilih pada form soal + validasi 2 MB
+let _gambarSoalDipilih = null;
+function pilihGambarSoal(input) {
+  const file = input && input.files ? input.files[0] : null;
+  const box = document.getElementById("box-preview-gambar-soal");
+  const img = document.getElementById("preview-gambar-soal");
+  if (!file) {
+    _gambarSoalDipilih = null;
+    if (box) box.style.display = "none";
+    return;
+  }
+  if (!validasiUkuranGambar(file, "Gambar soal")) {
+    input.value = "";
+    _gambarSoalDipilih = null;
+    if (box) box.style.display = "none";
+    return;
+  }
+  _gambarSoalDipilih = file;
+  if (img) img.src = URL.createObjectURL(file);
+  if (box) box.style.display = "block";
+}
+function hapusPilihanGambarSoal() {
+  _gambarSoalDipilih = null;
+  const input = document.getElementById("s-gambar");
+  if (input) input.value = "";
+  const urlInput = document.getElementById("s-gambar-url");
+  if (urlInput) urlInput.value = "";
+  const box = document.getElementById("box-preview-gambar-soal");
+  if (box) box.style.display = "none";
+  const prev = document.getElementById("preview-matematika");
+  if (prev) prev.innerHTML = "";
+}
+
+    // ================= FUNGSI FULLSCREEN OTOMATIS =================
+    function mintaFullScreen() {
+      try {
+        const elem = document.documentElement;
+        if (elem.requestFullscreen) {
+          elem.requestFullscreen().catch(function(err) {
+            console.log("Fullscreen tidak diizinkan otomatis:", err.message);
+          });
+        } else if (elem.webkitRequestFullscreen) {
+          elem.webkitRequestFullscreen();
+        } else if (elem.msRequestFullscreen) {
+          elem.msRequestFullscreen();
+        }
+      } catch (e) {
+        console.log("Gagal memicu fullscreen:", e);
+      }
+    }
+
+    function cekStatusFullScreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+    }
+
+    function pasangListenerFullScreen() {
+      const handler = function() {
+        if (sedangUjianAktif && !cekStatusFullScreen()) {
+          setTimeout(function() {
+            if (sedangUjianAktif && !cekStatusFullScreen()) {
+              mintaFullScreen();
+            }
+          }, 300);
+        }
+      };
+      document.addEventListener("fullscreenchange", handler);
+      document.addEventListener("webkitfullscreenchange", handler);
+      document.addEventListener("msfullscreenchange", handler);
+    }
+
+    window.onload = function() {
+      if(typeof muatKonfigurasiSistem === 'function') muatKonfigurasiSistem();
+      if(typeof mulaiJamRealtime === 'function') mulaiJamRealtime();
+    };
+
+    function muatKonfigurasiSistem() {
+  google.script.run.withSuccessHandler(function(cfg) {
+    AppConfig = cfg;
+    
+    // 1. Amankan nilai logo default jika di database kosong/belum diupload
+    let logoAktif = (cfg.logo && cfg.logo.trim() !== "") ? normalisasiLinkGambar(cfg.logo) : "https://picsum.photos/60";
+    
+    // 2. Update judul di halaman login (Cari elemen teks judul)
+    let elJudulLogin = document.getElementById("login-judul");
+    if (elJudulLogin) {
+      elJudulLogin.innerText = cfg.judul || "Aplikasi CBT";
+    }
+    
+    // Tag cadangan jika judul menggunakan selector tag h1/h2 di halaman login
+    let elBrandText = document.querySelector(".login-brand") || document.querySelector("h2.fw-bold");
+    if (elBrandText && !elJudulLogin) {
+      elBrandText.innerText = cfg.judul || "Aplikasi CBT";
+    }
+
+    // 3. Update komponen Logo (Login & Admin Sidebar) dengan proteksi fallback
+    if (document.getElementById("login-logo")) document.getElementById("login-logo").src = logoAktif;
+    if (document.getElementById("adm-logo")) document.getElementById("adm-logo").src = logoAktif;
+    
+    // 4. Update tema warna Sidebar
+    if (document.getElementById("adm-sidebar") && cfg.warnaSidebar) {
+      document.getElementById("adm-sidebar").style.backgroundColor = cfg.warnaSidebar;
+    }
+    
+    // 5. Isi otomatis form input konfigurasi dengan data yang sedang aktif saat ini
+    if (document.getElementById("cfg-judul")) document.getElementById("cfg-judul").value = cfg.judul || "";
+    if (document.getElementById("cfg-wSide")) document.getElementById("cfg-wSide").value = cfg.warnaSidebar || "#000000";
+    if (document.getElementById("cfg-alamat")) document.getElementById("cfg-alamat").value = cfg.alamatSekolah || "";
+    if (document.getElementById("cfg-link")) document.getElementById("cfg-link").value = cfg.linkUjian || "";
+    if (document.getElementById("cfg-judulKartu")) document.getElementById("cfg-judulKartu").value = cfg.judulKartu || "";
+    
+    // [Tambahan Opsional] Jika Anda punya elemen preview instan untuk logo di halaman admin, update juga di sini
+    if (document.getElementById("cfg-logo-preview")) document.getElementById("cfg-logo-preview").src = logoAktif;
+
+  }).getKonfigurasi();
+}
+
+   function mulaiJamRealtime() {
+  setInterval(() => {
+    let d = new Date();
+    let jam = d.toTimeString().split(' ')[0];
+    let tgl = d.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    
+    let cAdm = document.getElementById("realtime-clock");
+    let dAdm = document.getElementById("realtime-date");
+    if(cAdm) cAdm.innerText = jam;
+    if(dAdm) dAdm.innerText = tgl;
+    
+    let cSis = document.getElementById("sis-realtime-clock");
+    // Perbaikan: Hanya update tanggal dan jam asli di elemen penunjuk waktu, 
+    // JANGAN biarkan dia menimpa elemen timer utama siswa!
+    if(cSis) cSis.innerText = tgl + " | " + jam;
+  }, 1000);
+}
+
+    function togglePass(id) {
+      let x = document.getElementById(id);
+      x.type = x.type === "password" ? "text" : "password";
+    }
+
+    function toggleTokenField() {
+      let isGuru = document.getElementById("login-isGuru").checked;
+      document.getElementById("box-token").style.display = isGuru ? "none" : "block";
+    }
+
+    function toggleRoleForm() {
+      let role = document.getElementById("u-role").value;
+      document.getElementById("box-u-kelas").classList.toggle("d-none", role !== "Siswa");
+      document.getElementById("box-u-ruang").classList.toggle("d-none", role !== "Siswa");
+      document.getElementById("box-u-tugas").classList.toggle("d-none", role !== "Guru");
+    }
+
+    function toggleOpsiSoal() {
+      let tipe = document.getElementById("s-tipe").value;
+      document.querySelectorAll(".box-pg").forEach(el => el.classList.toggle("d-none", tipe !== "PG"));
+      document.getElementById("box-s-essay").classList.toggle("d-none", tipe !== "Essay");
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll(".view-section").forEach(v => v.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+      if(document.getElementById("adm-sidebar")) {
+        document.getElementById("adm-sidebar").classList.remove("sidebar-open");
+      }
+    }
+    
+    function toggleSidebarMobile() {
+      var sidebar = document.getElementById("adm-sidebar");
+      sidebar.classList.toggle("sidebar-open");
+    }
+    
+    document.addEventListener("DOMContentLoaded", function() {
+      var sidebarLinks = document.querySelectorAll("#adm-sidebar .nav-link");
+      sidebarLinks.forEach(function(link) {
+        link.addEventListener("click", function() {
+          if(window.innerWidth < 768) {
+            document.getElementById("adm-sidebar").classList.remove("sidebar-open");
+          }
+        });
+      });
+    });
+
+    function srvLogin() {
+      let user = document.getElementById("login-user").value;
+      let pass = document.getElementById("login-pass").value;
+      let token = document.getElementById("login-token").value;
+      let isGuru = document.getElementById("login-isGuru").checked;
+
+      // AKTIFKAN FULLSCREEN OTOMATIS SAAT TOMBOL LOGIN DIKLIK
+      mintaFullScreen();
+      
+      let btn = document.getElementById("btn-login-submit");
+      btn.innerText = "MEMPROSES ACCESS...";
+      btn.disabled = true;
+
+      google.script.run.withSuccessHandler(function(res) {
+        btn.innerText = "MASUK";
+        btn.disabled = false;
+        if(res.status === "success") {
+          ActiveUser = res.user;
+          if(res.role === "admin") {
+            document.getElementById("adm-nama").innerText = res.user.nama;
+            muatDataDashboard();
+            switchView("view-admin");
+          } else {
+            ActiveJadwal = res.jadwal;
+            document.getElementById("sis-nama").innerText = res.user.nama;
+            document.getElementById("sis-meta").innerText = "Kelas: " + res.user.kelas + " | " + res.jadwal.mapel;
+            mulaiSesiUjianClient();
+          }
+        } else {
+          alert(res.msg);
+        }
+      })
+      .withFailureHandler(function(err) {
+        btn.innerText = "MASUK";
+        btn.disabled = false;
+        alert("Gagal menghubungkan server ujian: " + err.toString() +
+          "\nPastikan URL Web App (GAS_WEB_APP_URL) terisi saat dihosting di GitHub Pages.");
+      })
+      .prosesLogin(user, pass, token, isGuru);
+    }
+
+    function switchAdminTab(tabName) {
+  document.querySelectorAll(".tab-adm-content").forEach(c => c.classList.add("d-none"));
+  document.getElementById("tab-" + tabName).classList.remove("d-none");
+  document.getElementById("adm-title-tab").innerText = tabName === 'user' ? "Manajemen User" : tabName.toUpperCase();
+  
+  if(tabName === 'user') muatDataUser();
+  if(tabName === 'jadwal') muatDataJadwal();
+  if(tabName === 'hasil') muatDataHasil();
+  if(tabName === 'dash') muatDataDashboard();
+  
+  // TAMBAHKAN BARIS INI DI SINI, PAK:
+  if(tabName === 'soal') muatStrukturBankSoal();
+}
+
+    function muatDataDashboard() {
+      google.script.run.withSuccessHandler(function(d) {
+        document.getElementById("dash-user").innerText = d.totalUser;
+        document.getElementById("dash-aktif").innerText = d.siswaAktif;
+        document.getElementById("dash-jadwal").innerText = d.totalJadwal;
+        document.getElementById("dash-soal").innerText = d.totalSoal;
+      }).getDashboardData();
+    }
+
+    function muatDataUser() {
+      google.script.run.withSuccessHandler(function(data) {
+        StateUserList = data;
+        renderUserList();
+      }).getUserList();
+    }
+
+    function renderUserList() {
+      let cari = document.getElementById("cari-user").value.toLowerCase();
+      let html = "";
+      StateUserList.forEach((u, index) => {
+        if(u[1].toLowerCase().includes(cari) || cari === "") {
+          let spesifik = u[2] === "Siswa" ? u[4] : u[5];
+          let ruangSiswa = (u[2] === "Siswa" && u[7]) ? u[7] : "-";
+          let fotoSrc = normalisasiLinkGambar(u[6]) || 'https://picsum.photos/40';
+          html += `<tr>
+            <td><img src="${escHtml(fotoSrc)}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid #ccc;" onerror="this.src='https://picsum.photos/40';"></td>
+            <td><code>${escHtml(u[0])}</code></td>
+            <td><b>${escHtml(u[1])}</b></td>
+            <td><span class="badge ${u[2] === 'Siswa' ? 'bg-info' : 'bg-secondary'}">${escHtml(u[2])}</span></td>
+            <td>${escHtml(spesifik)}</td>
+            <td>${escHtml(ruangSiswa)}</td>
+            <td>
+              <div class="btn-group btn-group-sm">
+                <button class="btn btn-warning text-white" onclick="aktifkanModeEdit(${index})"><i class="bi bi-pencil-square"></i> Edit</button>
+                <button class="btn btn-dark" onclick="cetakKartuTunggal(${index})"><i class="bi bi-card-heading"></i> Kartu</button>
+                <button class="btn btn-danger" onclick="aksiHapusUser('${escHtml(u[0])}')"><i class="bi bi-trash"></i></button>
+              </div>
+            </td>
+          </tr>`;
+        }
+      });
+      document.getElementById("tabel-user-data").innerHTML = html;
+    }
+
+    // ================= DITAMBAHKAN: MODUL PENGENDALI EDIT (v2) =================
+    function aktifkanModeEdit(index) {
+      let user = StateUserList[index];
+      
+      document.getElementById("title-form-user").innerText = "Edit Data User: " + user[1];
+      document.getElementById("u-old-username").value = user[0];
+      document.getElementById("u-username").value = user[0];
+      document.getElementById("u-password").value = user[3];
+      document.getElementById("u-nama").value = user[1];
+      document.getElementById("u-role").value = user[2];
+      
+      // Atur visibility field dulu
+      toggleRoleForm();
+      if(user[2] === "Siswa") {
+        document.getElementById("box-u-ruang").classList.remove("d-none");
+      } else {
+        document.getElementById("box-u-ruang").classList.add("d-none");
+      }
+      // Baru isi nilainya
+      if(user[2] === "Siswa") {
+        document.getElementById("u-kelas").value = user[4];
+        document.getElementById("u-ruang").value = (user[7] !== undefined && user[7] !== null) ? user[7].toString() : "";
+      } else {
+        document.getElementById("u-tugas").value = user[5];
+      }
+      
+      document.getElementById("btn-submit-user").innerText = "Perbarui Data";
+      document.getElementById("btn-submit-user").className = "btn btn-warning text-white w-100";
+      document.getElementById("btn-batal-user").classList.remove("d-none");
+    }
+
+    function resetFormUser() {
+      document.getElementById("formUser").reset();
+      document.getElementById("u-old-username").value = "";
+      document.getElementById("title-form-user").innerText = "Tambah User Baru";
+      document.getElementById("btn-submit-user").innerText = "Simpan Akun";
+      document.getElementById("btn-submit-user").className = "btn btn-success w-100";
+      document.getElementById("btn-batal-user").classList.add("d-none");
+      toggleRoleForm();
+    }
+
+    function readAsDataURL(file, callback) {
+      if(!file) { callback(""); return; }
+      let reader = new FileReader();
+      reader.onloadend = function() { callback(reader.result); }
+      reader.readAsDataURL(file);
+    }
+
+    function aksiSimpanUser() {
+      let oldUsername = document.getElementById("u-old-username").value;
+      let fotoFile = document.getElementById("u-foto").files[0];
+      let btn = document.querySelector("#btn-submit-user");
+      
+      if (btn) { btn.disabled = true; btn.innerText = "Menyimpan..."; }
+      
+      // Siapkan payload dasar (tanpa foto dulu)
+      let payload = {
+        username: document.getElementById("u-username").value,
+        password: document.getElementById("u-password").value,
+        nama: document.getElementById("u-nama").value,
+        role: document.getElementById("u-role").value,
+        kelas: document.getElementById("u-kelas").value,
+        tugas: document.getElementById("u-tugas").value,
+        ruang: document.getElementById("u-ruang").value,
+        foto: ""
+      };
+      
+      // Fungsi untuk menyelesaikan penyimpanan setelah foto siap
+      function selesaikanSimpan(linkFoto) {
+        payload.foto = linkFoto || "";
+        
+        if (oldUsername) {
+          google.script.run.withSuccessHandler(function(res) {
+            if (btn) { btn.disabled = false; btn.innerText = "Simpan Akun"; }
+            alert(res.msg);
+            resetFormUser();
+            muatDataUser();
+          }).updateUser(oldUsername, payload);
+        } else {
+          google.script.run.withSuccessHandler(function() {
+            if (btn) { btn.disabled = false; btn.innerText = "Simpan Akun"; }
+            alert("User baru berhasil ditambahkan!");
+            document.getElementById("formUser").reset();
+            muatDataUser();
+          }).simpanUser(payload);
+        }
+      }
+      
+      // Validasi ukuran foto maks 2 MB sebelum diproses
+      if (fotoFile && !validasiUkuranGambar(fotoFile, "Foto akun")) {
+        if (btn) { btn.disabled = false; btn.innerText = "Simpan Akun"; }
+        return;
+      }
+
+      // Jika ada file foto: upload ke Google Drive dulu
+      if (fotoFile) {
+        readAsDataURL(fotoFile, function(base64Foto) {
+          if (base64Foto && base64Foto.length > 100) {
+            let namaFile = payload.username + "_" + Date.now() + ".jpg";
+            google.script.run.withSuccessHandler(function(linkDrive) {
+              selesaikanSimpan(linkDrive);
+            }).withFailureHandler(function(err) {
+              if (btn) { btn.disabled = false; btn.innerText = "Simpan Akun"; }
+              alert("Gagal upload foto: " + err.toString());
+            }).uploadGambarDrive(base64Foto, namaFile, "foto_user");
+          } else {
+            selesaikanSimpan("");
+          }
+        });
+      } else {
+        // Tidak ada file foto baru, langsung simpan
+        selesaikanSimpan("");
+      }
+    }
+
+    function aksiHapusUser(uname) {
+      if(confirm("Hapus permanen akun user "+uname+"?")) {
+        google.script.run.withSuccessHandler(function() { muatDataUser(); }).hapusUser(uname);
+      }
+    }
+
+    // ================= PERBAIKAN TATA LETAK CETAK 6 KARTU PER LEMBAR A4 (v4) =================
+
+function dapatkanHtmlKomponenKartu(user, pass, nama, kelas, foto, ruang) {
+  var fotoSiswa = foto ? foto : 'https://picsum.photos/100';
+  var logoSekolah = AppConfig.logo ? AppConfig.logo : 'https://picsum.photos/50';
+  var namaSekolah = AppConfig.judul ? AppConfig.judul : 'SMP Islam Darussalam';
+  var alamatSekolah = AppConfig.alamatSekolah ? AppConfig.alamatSekolah : 'Alamat Sekolah';
+  var linkUjian = AppConfig.linkUjian ? AppConfig.linkUjian : 'https://';
+  var ruangUjian = ruang ? ruang : '-';
+  var kelasSiswa = kelas ? kelas : '-';
+  var judulKartu = AppConfig.judulKartu ? AppConfig.judulKartu : 'PENILAIAN SUMATIF AKHIR SEMESTER';
+  var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=2&data=' + encodeURIComponent(linkUjian);
+  
+  var h = [];
+  h.push('<div style="width:100%;height:8.8cm;border:1px solid #ddd;font-family:Arial,sans-serif;background:#fff;box-sizing:border-box;position:relative;page-break-inside:avoid;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;">');
+  h.push('<div style="background:linear-gradient(135deg,#1e88e5 0%,#1565c0 50%,#0d47a1 100%);color:#fff;padding:8px 12px;position:relative;overflow:hidden;">');
+  h.push('<div style="position:absolute;top:-20px;right:-20px;width:120px;height:120px;background:rgba(255,255,255,0.1);transform:rotate(45deg);"></div>');
+  h.push('<div style="position:absolute;bottom:-15px;right:40px;width:60px;height:60px;background:rgba(255,255,255,0.08);transform:rotate(45deg);"></div>');
+  h.push('<table style="width:100%;border-collapse:collapse;position:relative;z-index:1;"><tr>');
+  h.push('<td style="width:48px;vertical-align:middle;padding:0;"><img src="' + logoSekolah + '" style="width:42px;height:42px;object-fit:contain;background:#fff;padding:3px;border-radius:50%;display:block;"></td>');
+  h.push('<td style="vertical-align:middle;padding-left:8px;">');
+  h.push('<div style="font-size:10px;letter-spacing:0.5px;opacity:0.9;margin-bottom:2px;">' + judulKartu + '</div>');
+  h.push('<div style="font-size:14px;font-weight:bold;text-transform:uppercase;margin-bottom:1px;">' + namaSekolah + '</div>');
+  h.push('<div style="font-size:10px;opacity:0.85;">' + alamatSekolah + '</div>');
+  h.push('</td></tr></table></div>');
+  h.push('<div style="text-align:center;padding:6px 12px 10px;border-bottom:1px solid #eee;">');
+  h.push('<div style="font-size:15px;font-weight:bold;color:#1565c0;letter-spacing:0.5px;text-transform:uppercase;">KARTU PESERTA UJIAN</div>');
+  h.push('</div>');
+  h.push('<div style="padding:14px 12px 6px 12px;flex:1;display:flex;position:relative;overflow:hidden;">');
+  h.push('<div style="position:absolute;bottom:-15px;left:-15px;width:80px;height:80px;background:rgba(30,136,229,0.08);transform:rotate(45deg);"></div>');
+  h.push('<div style="position:absolute;bottom:-25px;right:-30px;width:140px;height:140px;background:rgba(30,136,229,0.06);transform:rotate(30deg);"></div>');
+  h.push('<div style="width:82px;margin-right:12px;position:relative;z-index:1;">');
+  h.push('<div style="border:2px solid #1e88e5;border-radius:5px;padding:1px;background:#fff;">');
+  h.push('<img src="' + fotoSiswa + '" style="width:74px;height:92px;object-fit:cover;border-radius:3px;display:block;">');
+  h.push('</div></div>');
+  h.push('<div style="flex:1;padding-top:2px;position:relative;z-index:1;">');
+  h.push('<table style="width:100%;font-size:12px;border-collapse:collapse;">');
+  h.push('<tr><td style="width:62px;font-weight:bold;color:#1565c0;padding:3px 0;">Nama</td><td style="width:8px;padding:3px 0;">:</td><td style="padding:3px 0;border-bottom:1px solid #90caf9;">' + nama + '</td></tr>');
+  h.push('<tr><td style="font-weight:bold;color:#1565c0;padding:3px 0;">Kelas</td><td style="padding:3px 0;">:</td><td style="padding:3px 0;border-bottom:1px solid #90caf9;">' + kelasSiswa + '</td></tr>');
+  h.push('<tr><td style="font-weight:bold;color:#1565c0;padding:3px 0;">Username</td><td style="padding:3px 0;">:</td><td style="padding:3px 0;border-bottom:1px solid #90caf9;font-family:monospace;font-weight:bold;">' + user + '</td></tr>');
+  h.push('<tr><td style="font-weight:bold;color:#1565c0;padding:3px 0;">Password</td><td style="padding:3px 0;">:</td><td style="padding:3px 0;border-bottom:1px solid #90caf9;font-family:monospace;font-weight:bold;color:#c62828;">' + pass + '</td></tr>');
+  h.push('<tr><td style="font-weight:bold;color:#1565c0;padding:3px 0;">Ruang</td><td style="padding:3px 0;">:</td><td style="padding:3px 0;border-bottom:1px solid #90caf9;">' + ruangUjian + '</td></tr>');
+  h.push('</table></div>');
+  h.push('<div style="width:102px;text-align:center;margin-left:8px;position:relative;z-index:1;">');
+  h.push('<div style="font-size:11px;font-weight:bold;color:#333;margin-bottom:4px;">QR Link Ujian</div>');
+  h.push('<div style="border:1px solid #ddd;padding:2px;background:#fff;border-radius:3px;display:inline-block;">');
+  h.push('<img src="' + qrUrl + '" style="width:80px;height:80px;display:block;">');
+  h.push('</div>');
+  h.push('<div style="font-size:10px;color:#1565c0;margin-top:4px;font-weight:bold;">Link Web Ujian</div>');
+  h.push('<div style="font-size:9px;color:#666;word-break:break-all;line-height:1.2;">' + linkUjian + '</div>');
+  h.push('</div></div></div>');
+  
+  return h.join('');
+}
+
+function cetakKartuTunggal(index) {
+  let u = StateUserList[index];
+  if (!u) {
+    alert("Data user tidak ditemukan!");
+    return;
+  }
+  let htmlKartu = dapatkanHtmlKomponenKartu(u[0], u[3], u[1], u[4], u[6], u[7]);
+  eksekusiPrintWindow(htmlKartu);
+}
+
+function cetakSemuaKartu() {
+  let htmlGabungan = "";
+  let adaSiswa = false;
+  
+  StateUserList.forEach(u => {
+    if (u[2] === "Siswa") {
+      adaSiswa = true;
+      htmlGabungan += dapatkanHtmlKomponenKartu(u[0], u[3], u[1], u[4], u[6], u[7]);
+    }
+  });
+  
+  if (!adaSiswa) {
+    alert("Belum ada data user berstatus Siswa!");
+    return;
+  }
+  eksekusiPrintWindow(htmlGabungan);
+}
+
+function eksekusiPrintWindow(htmlContent) {
+  let win = window.open("", "_blank", "width=900,height=750");
+  win.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Cetak Kartu Ujian</title>
+      <style>
+        @page {
+          size: A4 portrait;
+          margin: 8mm;
+        }
+        * {
+          box-sizing: border-box;
+        }
+        body { 
+          background: #f0f0f0; 
+          margin: 0; 
+          padding: 10px; 
+          font-family: Arial, sans-serif;
+        }
+        /* Kontainer Grid 2 Kolom x 3 Baris = 6 Kartu per A4 */
+        .grid-kartu {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 6mm;
+          width: 100%;
+        }
+        @media print { 
+          body { 
+            background: #fff; 
+            padding: 0; 
+            margin: 0; 
+          } 
+          .no-print { 
+            display: none !important; 
+          }
+          .grid-kartu {
+            gap: 5mm;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="no-print" style="margin: 0 auto 15px auto; max-width: 400px; text-align: center;">
+        <button onclick="window.print();" style="padding: 10px 25px; font-size: 14px; font-weight: bold; background: #198754; color: white; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.15);">Cetak / Simpan PDF</button>
+        <p style="font-size: 11px; color: #666; margin-top: 5px;">Proses pratinjau cetak otomatis sedang berjalan...</p>
+        <hr style="border: 0; border-top: 1px solid #ccc;">
+      </div>
+      
+      <div class="grid-kartu">
+        ${htmlContent}
+      </div>
+
+      <script>
+        window.onload = function() {
+          setTimeout(function() {
+            window.print();
+          }, 600);
+        };
+      <\/script>
+    </body>
+    </html>
+  `);
+  win.document.close();
+}
+
+    // ================= SISANYA FITUR JADWAL, SOAL & SISWA =================
+    function muatDataJadwal() {
+      // Alias aman ke fungsi penampil tabel yang aktif
+      if (typeof muatDataJadwalOtomatis === "function") muatDataJadwalOtomatis();
+    }
+
+    function aksiSimpanJadwal() {
+      // Alias aman: alihkan ke jalur simpan yang aktif (mendukung edit & baru)
+      jalurSimpanJadwal(document.getElementById("formJadwal"));
+    }
+    // State global untuk menyimpan data jadwal sementara di sisi browser
+    let StateJadwalList = [];
+
+    // Fungsi untuk memuat data jadwal dari Spreadsheet ke Web App
+    function muatDataJadwalOtomatis() {
+      // Tampilkan loading sederhana pada tabel sebelum data muncul
+      var tbody = document.getElementById("tabel-jadwal-body");
+      if(tbody) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Sedang memuat data jadwal...</td></tr>';
+      }
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          StateJadwalList = data;
+          tampilkanTabelJadwal(data);
+        })
+        .ambilDataJadwal();
+    }
+
+    // Fungsi untuk menyusun baris HTML tabel jadwal ujian beserta tombol Edit & Hapus
+    function tampilkanTabelJadwal(listJadwal) {
+  var tbody = document.getElementById("tabel-jadwal-body");
+  if (!tbody) return;
+  
+  if (!listJadwal || listJadwal.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Belum ada jadwal ujian yang dibuat.</td></tr>';
+    return;
+  }
+  
+  var html = "";
+  listJadwal.forEach(function(j, index) {
+    // Memastikan baris data tidak kosong
+    if (!j || j.length < 2) return; 
+    
+    // Konversi waktu pelaksanaan agar rapi
+    let waktuMulai = j[3] ? formatWaktuLokal(j[3]) : "-";
+    let waktuSelesai = j[4] ? formatWaktuLokal(j[4]) : "-";
+    
+    // Status Aktif / Nonaktif
+    let statusJadwal = j[6] ? j[6] : "Nonaktif";
+    let warnaBadge = statusJadwal === "Aktif" ? "bg-success" : "bg-secondary";
+    
+    // Mengambil nilai ID, Mapel, Kelas, Token
+    let idJadwal = j[0] ? j[0] : "-";
+    let mapel = j[1] ? j[1] : "-";
+    let kelasSiswa = j[2] ? j[2] : "-";
+    let token = j[5] ? j[5] : "-";
+
+    html += `<tr>
+      <td><strong>${idJadwal}</strong></td>
+      <td>${mapel}</td>
+      <td><span class="badge bg-primary">${kelasSiswa}</span></td>
+      <td style="font-size: 11px; line-height: 1.4;">${waktuMulai} <br><span class="text-muted">s.d</span><br> ${waktuSelesai}</td>
+      <td><code class="fw-bold text-dark" style="font-size: 13px;">${token}</code></td>
+      <td><span class="badge ${warnaBadge}">${statusJadwal}</span></td>
+      <td>
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-warning btn-sm fw-bold text-white shadow-sm" onclick="persiapanEditJadwal(${index})">
+            <i class="bi bi-pencil-square"></i> Edit
+          </button>
+          <button class="btn btn-danger btn-sm fw-bold shadow-sm" onclick="eksekusiHapusJadwal('${idJadwal}')">
+            <i class="bi bi-trash"></i> Hapus
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  });
+  
+  tbody.innerHTML = html;
+}
+
+    // Fungsi aksi tombol hapus jadwal
+    function eksekusiHapusJadwal(idJadwal) {
+      if (confirm("Apakah Anda yakin ingin menghapus jadwal " + idJadwal + "?")) {
+        google.script.run
+          .withSuccessHandler(function(bisaDihapus) {
+            if (bisaDihapus) {
+              alert("Jadwal ujian berhasil dihapus!");
+              muatDataJadwalOtomatis(); // Muat ulang tabel secara instan
+            } else {
+              alert("Gagal menghapus jadwal. Data tidak ditemukan.");
+            }
+          })
+          .hapusJadwalUjian(idJadwal);
+      }
+    }
+    
+    function jalurSimpanJadwal(formElement) {
+  let idJadwal = document.getElementById("j-id-tersembunyi") ? document.getElementById("j-id-tersembunyi").value : "";
+  const btn = document.getElementById("btn-jadwal-utama");
+
+  let mentahMulai = document.getElementById("j-mulai").value;
+  let mentahSelesai = document.getElementById("j-selesai").value;
+
+  let mulaiBersih = mentahMulai ? mentahMulai.replace("T", " ") : "";
+  let selesaiBersih = mentahSelesai ? mentahSelesai.replace("T", " ") : "";
+
+  let dataJadwal = {
+    idJadwal: idJadwal ? idJadwal : "JDW-" + Math.floor(1000 + Math.random() * 9000), 
+    mapel: document.getElementById("j-mapel").value,
+    kelasSiswa: document.getElementById("j-kelas").value, 
+    waktuMulai: mulaiBersih,     
+    waktuSelesai: selesaiBersih, 
+    token: document.getElementById("j-token").value,
+    durasi: document.getElementById("j-durasi").value, 
+    statusJadwal: "Aktif" 
+  };
+
+  btn.disabled = true;
+  btn.innerHTML = 'Proses...';
+
+  if (idJadwal && idJadwal !== "") {
+    google.script.run.withSuccessHandler(function(res) {
+      btn.disabled = false;
+      btn.innerHTML = "Buat";
+      if (res.success) {
+        alert("Jadwal Ujian berhasil diperbarui!");
+        batalModeEditJadwal();
+        muatDataJadwalOtomatis(); 
+      } else {
+        alert("Gagal memperbarui: " + res.error);
+      }
+    }).updateJadwalEksistingCBT(idJadwal, dataJadwal);
+  } else {
+    google.script.run.withSuccessHandler(function(res) {
+      btn.disabled = false;
+      btn.innerHTML = "Buat";
+      if (res.success) {
+        alert("Jadwal baru berhasil ditambahkan!");
+        formElement.reset();
+        muatDataJadwalOtomatis();
+      } else {
+        alert("Gagal menambahkan: " + res.error);
+      }
+    }).simpanJadwalBaruCBT(dataJadwal);
+  }
+}
+// Fungsi Pemicu Edit saat Tombol Kuning "Edit" di Tabel diklik
+function pemicuEditJadwal(idJadwal, mapel, kelas, mulai, selesai, token, durasi) {
+  // Masukkan ID ke penampung tersembunyi
+  document.getElementById("j-id-tersembunyi").value = idJadwal;
+  
+  // Isi kolom input atas dengan data baris yang dipilih
+  document.getElementById("j-mapel").value = mapel;
+  document.getElementById("j-kelas").value = kelas;
+  document.getElementById("j-mulai").value = mulai;
+  document.getElementById("j-selesai").value = selesai;
+  document.getElementById("j-token").value = token;
+  document.getElementById("j-durasi").value = durasi;
+  
+  // Ubah tampilan tombol menjadi mode Simpan Perubahan
+  document.getElementById("btn-jadwal-utama").innerHTML = "Simpan Perubahan";
+  document.getElementById("btn-jadwal-utama").className = "btn btn-warning text-white w-100";
+  document.getElementById("btn-jadwal-batal").classList.remove("d-none");
+}
+
+function batalModeEditJadwal() {
+  document.getElementById("formJadwal").reset();
+  document.getElementById("j-id-tersembunyi").value = "";
+  document.getElementById("btn-jadwal-utama").innerHTML = "Buat";
+  document.getElementById("btn-jadwal-utama").className = "btn btn-primary w-100";
+  document.getElementById("btn-jadwal-batal").classList.add("d-none");
+}
+    // Fungsi untuk memindahkan data dari baris tabel kembali ke form input atas saat tombol EDIT diklik
+function persiapanEditJadwal(index) {
+  try {
+    // Membaca dari StateJadwalList yang berisi data dari server
+    let listData = (typeof StateJadwalList !== 'undefined' && StateJadwalList.length > 0) ? StateJadwalList : [];
+    
+    if (listData[index]) {
+      let j = listData[index];
+      
+      // Ambil ID, Mapel, Kelas, Mulai, Selesai, Token, Status, Durasi
+      document.getElementById("j-id-tersembunyi").value = j[0] || "";
+      document.getElementById("j-mapel").value = j[1] || "";
+      document.getElementById("j-kelas").value = j[2] || "";
+      
+      if (j[3]) document.getElementById("j-mulai").value = formatTeksKeDatetimeInput(j[3]);
+      if (j[4]) document.getElementById("j-selesai").value = formatTeksKeDatetimeInput(j[4]);
+      
+      document.getElementById("j-token").value = j[5] || "";
+      
+      // Kolom H (Indeks ke-7) adalah Durasi
+      let durasiMurni = j[7] ? j[7].toString().replace(/[^0-9]/g, "") : "90";
+      document.getElementById("j-durasi").value = durasiMurni;
+    }
+
+    // Ubah Tampilan Tombol Form menjadi Mode Edit
+    const btnUtama = document.getElementById("btn-jadwal-utama");
+    if (btnUtama) {
+      btnUtama.innerHTML = "Simpan Perubahan";
+      btnUtama.className = "btn btn-warning text-white w-100";
+    }
+    const btnBatal = document.getElementById("btn-jadwal-batal");
+    if (btnBatal) btnBatal.classList.remove("d-none");
+    
+    const formJadwal = document.getElementById("formJadwal");
+    if (formJadwal) formJadwal.scrollIntoView({ behavior: 'smooth' });
+    
+  } catch (err) {
+    console.log("Error persiapan edit: " + err.toString());
+  }
+}
+
+// Fungsi pembantu untuk mengubah objek tanggal ke format input HTML (YYYY-MM-DDTHH:MM)
+function formatKeDatetimeLocal(dateStr) {
+  try {
+    let d = new Date(dateStr);
+    if (isNaN(d.getTime())) {
+      // Jika formatnya dd/mm/yyyy - hh:mm WIB, bersihkan stringnya
+      let bersih = dateStr.replace(" WIB", "").replace(" s.d", "");
+      let bagian = bersih.split(" - ");
+      let tglBagian = bagian[0].split("/");
+      // susun ke YYYY-MM-DDTHH:MM
+      return `${tglBagian[2]}-${tglBagian[1]}-${tglBagian[0]}T${bagian[1]}`;
+    }
+    return d.toISOString().slice(0, 16);
+  } catch(e) {
+    return "";
+  }
+}
+
+    // ========================================================
+// FUNGSI SIMPAN & UPDATE SOAL (VERSI AMAN - ANTI BENTROK LOGIN)
+// ========================================================
+function aksiSimpanSoal() {
+  // Alias aman: alihkan ke jalur simpan soal yang aktif (baru / edit, dengan upload gambar)
+  if (typeof JALUR_PROSES_SIMPAN_SOAL === "function") {
+    JALUR_PROSES_SIMPAN_SOAL(document.getElementById("formSoal"));
+  }
+}
+
+// Fungsi reset form yang dijamin aman dan tidak merusak DOM element login
+function resetFormSoalSederhana() {
+  // Reset manual satu per satu agar tidak merusak form state global
+  if(document.getElementById("s-soal")) document.getElementById("s-soal").value = "";
+  if(document.getElementById("s-a")) document.getElementById("s-a").value = "";
+  if(document.getElementById("s-b")) document.getElementById("s-b").value = "";
+  if(document.getElementById("s-c")) document.getElementById("s-c").value = "";
+  if(document.getElementById("s-d")) document.getElementById("s-d").value = "";
+  if(document.getElementById("s-e")) document.getElementById("s-e").value = "";
+  if(document.getElementById("s-kunci")) document.getElementById("s-kunci").value = "";
+  if(document.getElementById("s-kunci-essay")) document.getElementById("s-kunci-essay").value = "";
+  if (typeof hapusPilihanGambarSoal === "function") hapusPilihanGambarSoal();
+
+  // Kosongkan ID penanda baris edit
+  if (document.getElementById("s-row-id")) document.getElementById("s-row-id").value = "";
+  if (document.getElementById("s-id-tersembunyi")) document.getElementById("s-id-tersembunyi").value = "";
+  
+  // Kembalikan teks judul form
+  const judulForm = document.querySelector("#tab-soal h5");
+  if(judulForm) judulForm.innerHTML = "Input Soal Manual";
+}
+
+// Fungsi pembantu membersihkan form & mengembalikan status dari edit ke input baru
+function resetFormSoalKustom() {
+  document.getElementById("formSoal").reset();
+  if (typeof hapusPilihanGambarSoal === "function") hapusPilihanGambarSoal();
+
+  // Kosongkan penampung ID baris agar sistem kembali ke mode "Input Baru"
+  if (document.getElementById("s-row-id")) document.getElementById("s-row-id").value = "";
+  if (document.getElementById("s-id-tersembunyi")) document.getElementById("s-id-tersembunyi").value = "";
+  
+  // Kembalikan judul komponen form ke semula
+  const judulForm = document.querySelector("#tab-soal h5");
+  if(judulForm) judulForm.innerHTML = "Input Soal Manual";
+}
+function muatStrukturBankSoal() {
+  const container = document.getElementById("indukAccordionSoal");
+  if (!container) return;
+
+  container.innerHTML = '<div class="text-center p-4"><div class="spinner-border text-primary" role="status"></div><p class="text-muted small mt-2 mb-0">Sedang menyusun folder soal...</p></div>';
+
+  google.script.run.withSuccessHandler(function(paketSoal) {
+    if (!paketSoal || Object.keys(paketSoal).length === 0) {
+      container.innerHTML = '<div class="alert alert-warning text-center border-0 small m-0">Belum ada data soal yang tersimpan di spreadsheet Bank_Soal.</div>';
+      return;
+    }
+
+    let html = "";
+    let folderId = 0;
+
+    for (let key in paketSoal) {
+      folderId++;
+      let p = paketSoal[key];
+      let idCollapse = "bukaFolder_" + folderId;
+      let idHeader = "headerFolder_" + folderId;
+
+      html += `
+        <div class="accordion-item mb-3 border rounded-3 overflow-hidden shadow-sm">
+          <div class="accordion-header d-flex align-items-center bg-white p-2" id="${idHeader}">
+            
+            <button class="accordion-button collapsed fw-bold text-dark bg-transparent border-0 flex-grow-1" type="button" data-bs-toggle="collapse" data-bs-target="#${idCollapse}" aria-expanded="false" aria-controls="${idCollapse}">
+              <i class="bi bi-collection text-warning me-2 fs-5"></i> 
+              <span class="text-uppercase">${p.mapel}</span>
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-3">Kelas ${p.kelas}</span>
+              <span class="badge bg-secondary rounded-pill ms-2" style="font-size: 11px;">${p.daftarSoal.length} Butir</span>
+            </button>
+            
+            <div class="btn-group btn-group-sm me-2 shadow-sm">
+              <button class="btn btn-warning text-white" title="Edit Mapel/Kelas Paket" onclick="event.stopPropagation(); pemicuEditPaket('${p.mapel}', '${p.kelas}')"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-success" title="Salin Seluruh Paket ini" onclick="event.stopPropagation(); pemicuSalinPaket('${p.mapel}', '${p.kelas}')"><i class="bi bi-copy"></i></button>
+              <button class="btn btn-danger" title="Hapus Seluruh Paket" onclick="event.stopPropagation(); pemicuHapusPaket('${p.mapel}', '${p.kelas}')"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+
+          <div id="${idCollapse}" class="accordion-collapse collapse" aria-labelledby="${idHeader}" data-bs-parent="#indukAccordionSoal">
+            <div class="accordion-body bg-white border-top p-0">
+              <div class="list-group list-group-flush">
+      `;
+
+      // looping butir soal di dalam paket/folder
+      p.daftarSoal.forEach((soal, index) => {
+        html += `
+          <div class="list-group-item p-3 align-items-start border-0 border-bottom d-flex justify-content-between position-relative">
+            <div class="me-auto w-100 pe-4">
+              <div class="d-flex align-items-center mb-1">
+                <span class="badge bg-light text-dark border me-2" style="font-size: 11px;">No. ${index + 1}</span>
+                <span class="badge ${soal.tipe === 'PG' ? 'bg-info-subtle text-info' : 'bg-purple-subtle text-purple'}" style="font-size: 10px;">${soal.tipe}</span>
+              </div>
+              
+              <div class="text-dark fw-medium text-wrap my-2 mb-3" style="font-size: 14px; line-height:1.5;">${escHtml(soal.pertanyaan).replace(/\r?\n/g, "<br>")}</div>
+              
+              ${normalisasiLinkGambar(soal.gambar) ? `<div class="mb-3"><img src="${escHtml(normalisasiLinkGambar(soal.gambar))}" class="img-thumbnail" style="max-height: 150px;" alt="Gambar soal"></div>` : ''}
+
+              ${soal.tipe === 'PG' ? `
+                <div class="row g-2 text-muted px-2" style="font-size: 13px;">
+                  <div class="col-md-6 ${soal.kunci === 'A' ? 'text-success fw-bold' : ''}">A. ${escHtml(soal.opsi[0] || '-')}</div>
+                  <div class="col-md-6 ${soal.kunci === 'B' ? 'text-success fw-bold' : ''}">B. ${escHtml(soal.opsi[1] || '-')}</div>
+                  <div class="col-md-6 ${soal.kunci === 'C' ? 'text-success fw-bold' : ''}">C. ${escHtml(soal.opsi[2] || '-')}</div>
+                  <div class="col-md-6 ${soal.kunci === 'D' ? 'text-success fw-bold' : ''}">D. ${escHtml(soal.opsi[3] || '-')}</div>
+                  <div class="col-md-6 ${soal.kunci === 'E' ? 'text-success fw-bold' : ''}">E. ${escHtml(soal.opsi[4] || '-')}</div>
+                </div>
+              ` : ''}
+
+              <div class="mt-2 pt-2 border-top-dashed text-success" style="font-size: 13px;">
+                <i class="bi bi-shield-check me-1"></i> Kunci/Jawaban Referensi: <strong class="text-uppercase">${escHtml(soal.kunci || '-')}</strong>
+              </div>
+            </div>
+            
+            <div class="btn-group btn-group-sm ms-2 shadow-sm align-self-start mt-2">
+              <button class="btn btn-light border-secondary-subtle" title="Edit Soal Ini" onclick="pemicuEditSoal('${escHtml(soal.id)}', ${soal.rowNum})"><i class="bi bi-pencil-square text-warning"></i></button>
+              <button class="btn btn-light border-secondary-subtle" title="Duplikat/Salin Soal" onclick="pemicuSalinSoal(${soal.rowNum})"><i class="bi bi-file-earmark-plus text-success"></i></button>
+              <button class="btn btn-light border-secondary-subtle" title="Hapus Soal Ini" onclick="pemicuHapusSoal(${soal.rowNum})"><i class="bi bi-trash text-danger"></i></button>
+            </div>
+          </div>
+        `;
+      });
+
+      html += `
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+    renderMathAll(container);
+  }).ambilDataBankSoal();
+}
+
+// ========================================================
+// LOGIC PROSES TOMBOL AKSI CRUD JAVASCRIPT
+// ========================================================
+function pemicuHapusSoal(rowNum) {
+  if (confirm("Apakah Anda yakin ingin menghapus satu butir soal ini dari database?")) {
+    google.script.run.withSuccessHandler(function(res) {
+      if(res.success) { alert("Soal berhasil dihapus!"); muatStrukturBankSoal(); }
+    }).hapusButirSoalTeks(rowNum);
+  }
+}
+
+function pemicuHapusPaket(mapel, kelas) {
+  if (confirm(`PERINGATAN!\nAnda akan menghapus SELURUH SOAL pada mata pelajaran "${mapel}" kelas "${kelas}". Lanjutkan?`)) {
+    google.script.run.withSuccessHandler(function(res) {
+      if(res.success) { alert("Satu paket soal sukses dibersihkan!"); muatStrukturBankSoal(); }
+    }).hapusPaketSoalTeks(mapel, kelas);
+  }
+}
+
+function pemicuSalinSoal(rowNum) {
+  google.script.run.withSuccessHandler(function(res) {
+    if(res.success) { alert("Butir soal berhasil diduplikat!"); muatStrukturBankSoal(); }
+  }).salinButirSoalTeks(rowNum);
+}
+
+function pemicuSalinPaket(mapel, kelas) {
+  let mapelBaru = prompt("Masukkan Nama Mata Pelajaran Baru untuk Hasil Salinan:", mapel);
+  let kelasBaru = prompt("Masukkan Kelas Baru untuk Hasil Salinan:", kelas);
+  
+  if (mapelBaru && kelasBaru) {
+    google.script.run.withSuccessHandler(function(res) {
+      if(res.success) { alert("Satu paket soal berhasil disalin ke tujuan baru!"); muatStrukturBankSoal(); }
+    }).salinPaketSoalTeks(mapel, kelas, mapelBaru, kelasBaru);
+  }
+}
+
+// ========================================================
+// 2. FUNGSI UNTUK MENYUNTIKKAN DATA KE FORM INPUT DI ATAS
+// ========================================================
+// ========================================================
+// FUNGSI KHUSUS PENGENDALI EDIT (SUDAH DIPERBAIKI & AMAN)
+// ========================================================
+function pemicuEditSoal(idSoal, rowNum) {
+  const judulForm = document.querySelector("#tab-soal h5");
+  if(judulForm) judulForm.innerHTML = `<i class="bi bi-pencil-square text-warning"></i> Mode Edit Soal (Baris: ${rowNum})`;
+
+  // Penampung Baris Tersembunyi
+  let inputRow = document.getElementById("s-row-id");
+  if (!inputRow) {
+    inputRow = document.createElement("input");
+    inputRow.type = "hidden";
+    inputRow.id = "s-row-id";
+    document.getElementById("formSoal").appendChild(inputRow);
+  }
+  inputRow.value = rowNum;
+
+  // Penampung ID Soal Asli Tersembunyi
+  let inputIdAsli = document.getElementById("s-id-tersembunyi");
+  if (!inputIdAsli) {
+    inputIdAsli = document.createElement("input");
+    inputIdAsli.type = "hidden";
+    inputIdAsli.id = "s-id-tersembunyi";
+    document.getElementById("formSoal").appendChild(inputIdAsli);
+  }
+  inputIdAsli.value = idSoal;
+
+  // Sembunyikan tombol simpan baru, munculkan tombol update & batal (Biar tidak tumpang tindih)
+  if(document.getElementById("btn-simpan-utama")) document.getElementById("btn-simpan-utama").classList.add("d-none");
+  if(document.getElementById("btn-update-edit")) document.getElementById("btn-update-edit").classList.remove("d-none");
+  if(document.getElementById("btn-batal-edit")) document.getElementById("btn-batal-edit").classList.remove("d-none");
+
+  // Ambil data untuk disuntikkan ke form atas
+  google.script.run.withSuccessHandler(function(paketSoal) {
+    // Memperbaiki loop: Sekarang variabel 'key' didefinisikan dengan benar
+    for (let key in paketSoal) {
+      let ditemukan = paketSoal[key].daftarSoal.find(s => s.rowNum == rowNum);
+      if (ditemukan) {
+        document.getElementById("s-mapel").value = paketSoal[key].mapel;
+        document.getElementById("s-kelas").value = paketSoal[key].kelas;
+        document.getElementById("s-tipe").value = ditemukan.tipe;
+        document.getElementById("s-soal").value = ditemukan.pertanyaan;
+        
+        if (ditemukan.tipe === "PG") {
+          document.getElementById("s-a").value = ditemukan.opsi[0] || "";
+          document.getElementById("s-b").value = ditemukan.opsi[1] || "";
+          document.getElementById("s-c").value = ditemukan.opsi[2] || "";
+          document.getElementById("s-d").value = ditemukan.opsi[3] || "";
+          document.getElementById("s-e").value = ditemukan.opsi[4] || "";
+          document.getElementById("s-kunci").value = ditemukan.kunci || "";
+        } else {
+          document.getElementById("s-kunci-essay").value = ditemukan.kunci || "";
+        }
+
+        // Isi kembali gambar lama (link Drive) ke kolom link manual + pratinjau
+        const urlGambarLama = normalisasiLinkGambar(ditemukan.gambar);
+        const urlInput = document.getElementById("s-gambar-url");
+        if (urlInput) urlInput.value = urlGambarLama;
+        const boxPrev = document.getElementById("box-preview-gambar-soal");
+        const imgPrev = document.getElementById("preview-gambar-soal");
+        if (urlGambarLama && boxPrev && imgPrev) {
+          imgPrev.src = urlGambarLama;
+          boxPrev.style.display = "block";
+        }
+        if (typeof perbaruiPreviewRumus === "function") perbaruiPreviewRumus();
+
+        if(typeof toggleOpsiSoal === "function") toggleOpsiSoal();
+        
+        // Layar otomatis bergeser halus ke arah form input manual atas
+        document.getElementById("tab-soal").scrollIntoView({ behavior: 'smooth' });
+        break; // Sekarang break berada di dalam loop 'for' yang sah
+      }
+    }
+  }).ambilDataBankSoal();
+}
+
+// ========================================================
+// JALUR AMAN SINKRON KE REKREASI BACKEND BAPAK
+// ========================================================
+function JALUR_PROSES_SIMPAN_SOAL(formElement) {
+  let rowNum = document.getElementById("s-row-id") ? document.getElementById("s-row-id").value : "";
+
+  // 1. JIKA MODE EDIT -> ALIKAN KE EDIT
+  if (rowNum && rowNum !== "") {
+    prosesUpdateSoal();
+    return;
+  } 
+
+  // 2. JIKA MODE SIMPAN BARU
+  const btn = document.getElementById("btn-simpan-utama");
+  const txtAsli = btn ? btn.innerHTML : "Simpan Soal";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Mengunggah & Menyimpan...';
+  }
+
+  // Ambil file gambar jika ada yang di-select
+  const inputGambar = document.getElementById("s-gambar") || document.querySelector("#formSoal input[type='file']");
+  const fileGambar = inputGambar && inputGambar.files ? inputGambar.files[0] : null;
+  const linkManualGambar = (document.getElementById("s-gambar-url") && document.getElementById("s-gambar-url").value || "").trim();
+
+  // Validasi ukuran gambar maks 2 MB
+  if (fileGambar && !validasiUkuranGambar(fileGambar, "Gambar soal")) {
+    if (btn) { btn.disabled = false; btn.innerHTML = txtAsli; }
+    return;
+  }
+
+  let payloadData = {
+    mapel: document.getElementById("s-mapel").value,
+    kelas: document.getElementById("s-kelas").value,
+    tipe: document.getElementById("s-tipe").value,
+    pertanyaan: document.getElementById("s-soal").value,
+    gambar: "", // Akan diisi URL jika ada gambar
+    opsiA: document.getElementById("s-a").value,
+    opsiB: document.getElementById("s-b").value,
+    opsiC: document.getElementById("s-c").value,
+    opsiD: document.getElementById("s-d").value,
+    opsiE: document.getElementById("s-e").value,
+    kunci: document.getElementById("s-kunci").value,
+    jawabanEssay: document.getElementById("s-kunci-essay").value
+  };
+
+  // Jika ada file gambar diupload -> unggah ke Drive dulu (format lh3.googleusercontent.com)
+  if (fileGambar) {
+    let reader = new FileReader();
+    reader.onload = function(e) {
+      let base64Data = e.target.result;
+
+      google.script.run
+        .withSuccessHandler(function(urlGambarDrive) {
+          payloadData.gambar = urlGambarDrive; // Masukkan URL Drive ke payload
+          eksekusiSimpanBaru(payloadData, formElement, btn, txtAsli);
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.innerHTML = txtAsli; }
+          alert("Gagal mengunggah gambar: " + err.toString());
+        })
+        .uploadGambarDrive(base64Data, fileGambar.name, "gambar_soal");
+    };
+    reader.readAsDataURL(fileGambar);
+  } else if (linkManualGambar) {
+    // Tidak upload file, tetapi tempel link Drive yang dibagikan -> dinormalisasi
+    payloadData.gambar = normalisasiLinkGambar(linkManualGambar);
+    eksekusiSimpanBaru(payloadData, formElement, btn, txtAsli);
+  } else {
+    // Tanpa gambar, langsung simpan
+    eksekusiSimpanBaru(payloadData, formElement, btn, txtAsli);
+  }
+}
+
+function eksekusiSimpanBaru(payloadData, formElement, btn, txtAsli) {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (btn) { btn.disabled = false; btn.innerHTML = txtAsli; }
+      alert("Soal baru berhasil disimpan ke Spreadsheet!");
+      if (formElement) formElement.reset();
+      hapusPilihanGambarSoal();
+      batalModeEditSoal();
+      if (typeof muatStrukturBankSoal === "function") muatStrukturBankSoal();
+    })
+    .withFailureHandler(function(err) {
+      if (btn) { btn.disabled = false; btn.innerHTML = txtAsli; }
+      alert("Gagal menyimpan soal baru: " + err.toString());
+    })
+    .simpanSoalManual(payloadData);
+}
+
+// FUNGSI MEMBUAT DAN MENGUNDUH TEMPLATE EXCEL AUTOMATIS
+// Fungsi pembantu normalisasi header Excel (huruf kecil tanpa simbol)
+function _normHeaderSoal(h) {
+  return String(h == null ? "" : h).toLowerCase().replace(/[^a-z]/g, "");
+}
+// Pemetaan berbagai nama kolom yang umum dipakai pengguna
+const _HEADER_MAP_SOAL = {
+  mapel: "mapel", matapelajaran: "mapel", matapelajaran: "mapel",
+  tipe: "tipe", tipesoal: "tipe", jenistipe: "tipe", bentuksoal: "tipe",
+  tipepgessay: "tipe", tipgessay: "tipe", jenisoal: "tipe", jenissoal: "tipe",
+  gambar: "gambar", gambarurl: "gambar", urlgambar: "gambar", linkgambar: "gambar",
+  fotogambar: "gambar", gambarsoal: "gambar", linkfoto: "gambar", fotosoal: "gambar",
+  pertanyaan: "pertanyaan", soal: "pertanyaan", pertanyaansoal: "pertanyaan",
+  butirsoal: "pertanyaan", isi: "pertanyaan", pokoksoal: "pertanyaan", butirpertanyaan: "pertanyaan",
+  opsia: "opsiA", opsiab: "opsiB", opsib: "opsiB", opsic: "opsiC",
+  opsid: "opsiD", opsie: "opsiE", pilihanA: "opsiA", pilihanb: "opsiB",
+  pilihanb: "opsiB", pilihanc: "opsiC", pilihand: "opsiD", pilihane: "opsiE",
+  jawabana: "opsiA", jawabanb: "opsiB", jawabanc: "opsiC",
+  jawaband: "opsiD", jawabane: "opsiE",
+  kunci: "kunci", kuncijawaban: "kunci", kuncijawabanganda: "kunci",
+  kuncijwb: "kunci", kuncipg: "kunci", jawabankunci: "kunci",
+  kuncijawabanpg: "kunci", kuncijawa: "kunci", kuncijawabanesai: "kunci",
+  kelas: "kelas", jeniskelas: "kelas", tingkat: "kelas", kelassiswa: "kelas",
+  jawabanessay: "essay", essay: "essay", jawaban: "essay",
+  kunciesai: "essay", referensijawaban: "essay", kuncijawaesai: "essay"
+};
+function _normTipeSoalImport(v) {
+  const t = String(v || "").trim().toLowerCase();
+  if (t.indexOf("essay") >= 0 || t.indexOf("esai") >= 0 || t.indexOf("uraian") >= 0) return "Essay";
+  return "PG";
+}
+
+// FUNGSI MEMBUAT DAN MENGUNDUH TEMPLATE EXCEL (lengkap contoh rumus & petunjuk)
+function unduhTemplateExcel() {
+  const headers = [[
+    "Mapel", "Tipe (PG/Essay)", "Gambar (URL)", "Pertanyaan",
+    "Opsi A", "Opsi B", "Opsi C", "Opsi D", "Opsi E",
+    "Kunci Jawaban PG", "Kelas", "Jawaban Essay"
+  ]];
+
+  const contohData = [
+    [
+      "PPKn", "PG", "", "Apa lambang sila ke-1 Pancasila?",
+      "Bintang", "Rantai", "Pohon Beringin", "Kepala Banteng", "Padi dan Kapas",
+      "A", "7", ""
+    ],
+    [
+      "Matematika", "PG", "",
+      "Hasil dari $\\frac{2}{3} + \\frac{1}{6}$ adalah ...",
+      "$\\frac{5}{6}$", "$\\frac{3}{6}$", "$\\frac{1}{2}$", "$\\frac{4}{6}$", "$\\frac{2}{3}$",
+      "A", "7", ""
+    ],
+    [
+      "PPKn", "Essay", "",
+      "Jelaskan peristiwa yang terjadi pada tanggal 17 Agustus 1945!",
+      "", "", "", "", "",
+      "", "7", "Proklamasi Kemerdekaan Indonesia dibacakan Soekarno."
+    ],
+    [
+      "IPA", "PG",
+      "https://drive.google.com/file/d/1ContohIDGambar1234567890/view?usp=sharing",
+      "Gambar di atas menunjukkan bagian tumbuhan yang berfungsi sebagai ...",
+      "Akar", "Batang", "Daun", "Bunga", "Buah",
+      "C", "7", ""
+    ]
+  ];
+
+  const wsData = headers.concat(contohData);
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  ws['!cols'] = [
+    { wch: 12 }, { wch: 15 }, { wch: 38 }, { wch: 42 },
+    { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 },
+    { wch: 16 }, { wch: 10 }, { wch: 30 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, "Template_Bank_Soal");
+
+  // Sheet kedua: petunjuk pengisian
+  const petunjuk = [
+    ["PETUNJUK PENGISIAN TEMPLATE BANK SOAL"],
+    [""],
+    ["1. Kolom WAJIB diisi: Mapel, Tipe (PG/Essay), Pertanyaan, Kelas."],
+    ["2. Tipe isi: PG (Pilihan Ganda) atau Essay (Esai/Uraian)."],
+    ["3. RUMUS MATEMATIKA: ketik di dalam tanda $ ... $, contoh:"],
+    ["     $x^2 + 2x + 1 = 0$    $\\sqrt{16} = 4$    $\\frac{a}{b}$    $\\pi r^2$"],
+    ["     Rumus baru baris pakai $$ ... $$. Tanggal & teks biasa diketik langsung."],
+    ["4. GAMBAR: kolom 'Gambar (URL)' boleh diisi link Google Drive yang sudah"],
+    ["     dibagikan (Anyone with link), contoh:"],
+    ["     https://drive.google.com/file/d/FILE_ID/view?usp=sharing"],
+    ["     Link otomatis diubah ke format https://lh3.googleusercontent.com/d/FILE_ID."],
+    ["     Upload gambar langsung lewat menu Input Soal Manual: MAKSIMAL 2 MB."],
+    ["5. Kunci PG: huruf A/B/C/D/E. Essay: isi kata kunci jawaban pada kolom terakhir."],
+    ["6. Simpan file sebagai .xlsx lalu gunakan tombol 'Unggah & Import'."]
+  ];
+  const wsPetunjuk = XLSX.utils.aoa_to_sheet(petunjuk);
+  wsPetunjuk['!cols'] = [{ wch: 95 }];
+  XLSX.utils.book_append_sheet(wb, wsPetunjuk, "Petunjuk");
+
+  XLSX.writeFile(wb, "Template_Bank_Soal_CBT.xlsx");
+}
+
+// FUNGSI MEMBACA FILE EXCEL (header dinamis) DAN MENGIRIM DATA KE GOOGLE APPS SCRIPT
+function prosesImportExcel() {
+  const fileInput = document.getElementById("fileExcelSoal");
+  const file = fileInput.files[0];
+
+  if (!file) {
+    return alert("Pilih file Excel (.xlsx / .xls) terlebih dahulu!");
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const firstSheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheetName];
+      const excelJson = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+
+      if (!excelJson || excelJson.length <= 1) {
+        return alert("File Excel kosong atau hanya berisi header!");
+      }
+
+      // Deteksi baris header & petakan kolom secara dinamis
+      let headerIdx = -1;
+      const colMap = {};
+      for (let r = 0; r < Math.min(excelJson.length, 8); r++) {
+        const row = excelJson[r] || [];
+        const norm = row.map(_normHeaderSoal);
+        if (norm.indexOf("mapel") >= 0 && (norm.indexOf("pertanyaan") >= 0 || norm.indexOf("soal") >= 0)) {
+          headerIdx = r;
+          row.forEach(function(cell, c) {
+            const field = _HEADER_MAP_SOAL[_normHeaderSoal(cell)];
+            if (field && colMap[field] === undefined) colMap[field] = c;
+          });
+          break;
+        }
+      }
+
+      const urutan = ["mapel", "tipe", "gambar", "pertanyaan", "opsiA", "opsiB",
+                      "opsiC", "opsiD", "opsiE", "kunci", "kelas", "essay"];
+      const baris = [];
+
+      if (headerIdx >= 0) {
+        for (let r = headerIdx + 1; r < excelJson.length; r++) {
+          const row = excelJson[r] || [];
+          const ambil = function(f) {
+            const c = colMap[f];
+            return c === undefined ? "" : (row[c] == null ? "" : String(row[c]));
+          };
+          const obj = {
+            mapel: ambil("mapel").trim(),
+            tipe: _normTipeSoalImport(ambil("tipe")),
+            gambar: normalisasiLinkGambar(ambil("gambar")),
+            pertanyaan: ambil("pertanyaan").trim(),
+            opsiA: ambil("opsiA"), opsiB: ambil("opsiB"), opsiC: ambil("opsiC"),
+            opsiD: ambil("opsiD"), opsiE: ambil("opsiE"),
+            kunci: ambil("kunci").trim().toUpperCase(),
+            kelas: ambil("kelas").trim(),
+            essay: ambil("essay")
+          };
+          // Lewati baris kosong
+          if (!obj.mapel && !obj.pertanyaan) continue;
+          baris.push(urutan.map(function(f) { return obj[f]; }));
+        }
+      } else {
+        // Fallback format lama: urutan kolom tetap seperti template
+        excelJson.forEach(function(row, i) {
+          if (i === 0 && (_normHeaderSoal(row[0]) === "mapel" || _normHeaderSoal(row[3]) === "pertanyaan")) return;
+          if (!row[0] && !row[3]) return;
+          baris.push([
+            row[0] || "", _normTipeSoalImport(row[1] || "PG"), normalisasiLinkGambar(row[2] || ""),
+            row[3] || "", row[4] || "", row[5] || "", row[6] || "", row[7] || "", row[8] || "",
+            (row[9] || "").toString().trim().toUpperCase(), row[10] || "", row[11] || ""
+          ]);
+        });
+      }
+
+      if (baris.length === 0) {
+        return alert("Tidak ada baris soal valid. Pastikan kolom Mapel, Kelas, dan Pertanyaan terisi.");
+      }
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res.success) {
+            let pesan = "Berhasil mengimpor " + res.count + " soal ke spreadsheet!";
+            if (res.dilewati) pesan += "\n(" + res.dilewati + " baris dilewati karena tidak lengkap.)";
+            alert(pesan);
+            fileInput.value = "";
+            if (typeof muatStrukturBankSoal === "function") muatStrukturBankSoal();
+          } else {
+            alert("Gagal impor: " + (res.error || "unknown error"));
+          }
+        })
+        .withFailureHandler(function(err) {
+          alert("Error Server: " + err.toString());
+        })
+        .importSoalBulk(baris);
+
+    } catch (err) {
+      alert("Gagal memproses file Excel: " + err.toString());
+    }
+  };
+
+  reader.readAsArrayBuffer(file);
+}
+
+// ========================================================
+// FUNGSI PROSES UPDATE / EDIT SOAL (DENGAN UPLOAD GAMBAR DRIVE)
+// ========================================================
+function prosesUpdateSoal() {
+  let rowNum = document.getElementById("s-row-id") ? document.getElementById("s-row-id").value : "";
+  let idSoal = document.getElementById("s-id-tersembunyi") ? document.getElementById("s-id-tersembunyi").value : "";
+  
+  if (!rowNum) return alert("Pilih soal yang ingin diubah terlebih dahulu!");
+
+  const btnUpdate = document.getElementById("btn-update-edit");
+  const txtAsli = btnUpdate ? btnUpdate.innerHTML : "Simpan Perubahan (Edit)";
+  if (btnUpdate) {
+    btnUpdate.disabled = true;
+    btnUpdate.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Memperbarui...';
+  }
+
+  // Ambil file gambar jika ada yang di-select
+  const inputGambar = document.getElementById("s-gambar") || document.querySelector("#formSoal input[type='file']");
+  const fileGambar = inputGambar && inputGambar.files ? inputGambar.files[0] : null;
+  const linkManualGambar = (document.getElementById("s-gambar-url") && document.getElementById("s-gambar-url").value || "").trim();
+
+  // Validasi ukuran gambar maks 2 MB
+  if (fileGambar && !validasiUkuranGambar(fileGambar, "Gambar soal")) {
+    if (btnUpdate) { btnUpdate.disabled = false; btnUpdate.innerHTML = txtAsli; }
+    return;
+  }
+
+  let dataUpdate = {
+    rowNum: rowNum,
+    id: idSoal,
+    mapel: document.getElementById("s-mapel").value,
+    kelas: document.getElementById("s-kelas").value,
+    tipe: document.getElementById("s-tipe").value,
+    pertanyaan: document.getElementById("s-soal").value,
+    gambar: "", // Jika diisi string kosong, Kode.gs akan mempertahankan gambar lama
+    opsiA: document.getElementById("s-a").value,
+    opsiB: document.getElementById("s-b").value,
+    opsiC: document.getElementById("s-c").value,
+    opsiD: document.getElementById("s-d").value,
+    opsiE: document.getElementById("s-e").value,
+    kunci: document.getElementById("s-kunci").value,
+    jawabanEssay: document.getElementById("s-kunci-essay").value
+  };
+
+  // Jika user memilih file gambar BARU saat edit
+  if (fileGambar) {
+    let reader = new FileReader();
+    reader.onload = function(e) {
+      let base64Data = e.target.result;
+      
+      google.script.run
+        .withSuccessHandler(function(urlGambarDrive) {
+          dataUpdate.gambar = urlGambarDrive; // URL gambar baru dari Drive
+          eksekusiUpdateSoal(dataUpdate, btnUpdate, txtAsli);
+        })
+        .withFailureHandler(function(err) {
+          if (btnUpdate) { btnUpdate.disabled = false; btnUpdate.innerHTML = txtAsli; }
+          alert("Gagal mengunggah gambar baru: " + err.toString());
+        })
+        .uploadGambarDrive(base64Data, fileGambar.name, "gambar_soal");
+    };
+    reader.readAsDataURL(fileGambar);
+  } else if (linkManualGambar) {
+    // Tempel link Drive manual -> dinormalisasi ke format lh3
+    dataUpdate.gambar = normalisasiLinkGambar(linkManualGambar);
+    eksekusiUpdateSoal(dataUpdate, btnUpdate, txtAsli);
+  } else {
+    // Tanpa gambar baru, langsung update (gambar lama di spreadsheet tetap aman)
+    eksekusiUpdateSoal(dataUpdate, btnUpdate, txtAsli);
+  }
+}
+
+function eksekusiUpdateSoal(dataUpdate, btnUpdate, txtAsli) {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (btnUpdate) { btnUpdate.disabled = false; btnUpdate.innerHTML = txtAsli; }
+      if (res.success) {
+        alert("Soal berhasil diperbarui di spreadsheet!");
+        hapusPilihanGambarSoal();
+        batalModeEditSoal();
+        if (typeof muatStrukturBankSoal === "function") muatStrukturBankSoal();
+      } else {
+        alert("Gagal memperbarui: " + res.error);
+      }
+    })
+    .withFailureHandler(function(err) {
+      if (btnUpdate) { btnUpdate.disabled = false; btnUpdate.innerHTML = txtAsli; }
+      alert("Error server: " + err.toString());
+    })
+    .updateSoalManual(dataUpdate); // Menuju ke updateSoalManual di Kode.gs terbaru
+}
+
+function batalModeEditSoal() {
+  document.getElementById("formSoal").reset();
+  if (typeof hapusPilihanGambarSoal === "function") hapusPilihanGambarSoal();
+  if(document.getElementById("s-row-id")) document.getElementById("s-row-id").value = "";
+  if(document.getElementById("s-id-tersembunyi")) document.getElementById("s-id-tersembunyi").value = "";
+  
+  // Kembalikan visibilitas tombol asal
+  if(document.getElementById("btn-simpan-utama")) document.getElementById("btn-simpan-utama").classList.remove("d-none");
+  if(document.getElementById("btn-update-edit")) document.getElementById("btn-update-edit").classList.add("d-none");
+  if(document.getElementById("btn-batal-edit")) document.getElementById("btn-batal-edit").classList.add("d-none");
+
+  const judulForm = document.querySelector("#tab-soal h5");
+  if(judulForm) judulForm.innerHTML = "Input Soal Manual";
+}
+
+function pemicuEditPaket(mapel, kelas) {
+  alert(`Untuk mengedit pembungkus, silakan ubah nama Mapel / Kelas di baris data spreadsheet secara langsung.`);
+}
+// PENTING: Panggil fungsi ini di dalam switchAdminTab('soal') agar otomatis terisi saat menu diklik
+    function muatDataHasil() {
+      // Alias aman ke fungsi rekap hasil yang aktif
+      if (typeof muatHasilUjian === "function") muatHasilUjian();
+    }
+
+// ================= SETUP OTOMATIS: Spreadsheet + Folder Drive =================
+// Memanggil backend setupOtomatis(): membuat spreadsheet (bila belum ada)
+// beserta 5 sheet + header, serta folder CBT_ASSETS + subfolder gambar.
+function aksiSetupOtomatis(btn) {
+  var info = document.getElementById("info-setup");
+  var teksAwal = '<i class="bi bi-cloud-arrow-up me-1"></i> Siapkan Database & Folder Gambar Otomatis';
+  if (btn) { btn.disabled = true; btn.textContent = "MEMBUAT DATABASE & FOLDER..."; }
+  if (info) { info.style.display = "block"; info.textContent = "Menghubungi server (pembuatan pertama boleh 5–10 detik)..."; }
+
+  google.script.run
+    .withSuccessHandler(function (res) {
+      if (btn) { btn.disabled = false; btn.innerHTML = teksAwal; }
+      if (!res || res.success === false) {
+        var msgGagal = (res && res.error) ? res.error : "Respons server tidak valid.";
+        if (info) info.textContent = "Gagal: " + msgGagal;
+        alert("Setup otomatis gagal:\n" + msgGagal +
+          "\n\nJalankan fungsi setupOtomatis sekali di editor Apps Script (pilih fungsi -> Run, izinkan permintaan akses), lalu Deploy versi baru.");
+        return;
+      }
+      if (info) info.textContent = "OK: " + (res.judulSpreadsheet || "database") + " — " + (res.spreadsheetUrl || "");
+      alert("SETUP OTOMATIS SELESAI\n\n" +
+        "Spreadsheet : " + (res.judulSpreadsheet || "-") + "\n" +
+        "URL         : " + (res.spreadsheetUrl || "-") + "\n\n" +
+        "Folder Drive:\n" + (res.folderRingkasan || "-") + "\n\n" +
+        "Sheet dibuat: " + (res.sheets || []).join(", "));
+    })
+    .withFailureHandler(function (err) {
+      if (btn) { btn.disabled = false; btn.innerHTML = teksAwal; }
+      var pesan = (err && err.toString) ? err.toString() : String(err);
+      if (info) { info.style.display = "block"; info.textContent = "Gagal menghubungi server: " + pesan; }
+      alert("Setup otomatis gagal dijalankan:\n" + pesan +
+        "\n\nSaat di GitHub Pages: pastikan GAS_WEB_APP_URL terisi dan deployment berakses Anyone.");
+    })
+    .setupOtomatis();
+}
+
+    // 1. Fungsi Utama: Menangani logika upload gambar ke ImgBB
+function aksiSimpanKonfig() {
+  let logoFile = document.getElementById("cfg-logo").files[0];
+  let btn = document.getElementById("btn-save-config");
+  
+  if (btn) {
+    btn.innerText = "MENYIMPAN...";
+    btn.disabled = true;
+  }
+
+  let logoLama = "";
+  if (typeof AppConfig !== 'undefined' && AppConfig && AppConfig.logo) {
+    logoLama = AppConfig.logo;
+  }
+
+  // JALUR 1: Jika user mengunggah file logo baru
+  if (logoFile) {
+    // Validasi ukuran file logo maksimal 2 MB (logo diunggah ke Drive, yang tersimpan di sheet adalah URL)
+    if (!validasiUkuranGambar(logoFile, "File logo")) {
+      if (btn) {
+        btn.innerText = "SIMPAN KONFIGURASI PERMANEN";
+        btn.disabled = false;
+      }
+      return;
+    }
+
+    let reader = new FileReader();
+    reader.onload = function(e) {
+      let base64Logo = e.target.result;
+      let namaFileLogo = "logo_" + Date.now() + ".png";
+      
+      // Upload logo ke Google Drive folder "logo_sekolah" dulu
+      google.script.run.withSuccessHandler(function(linkLogoDrive) {
+        let p = {
+          judul: document.getElementById("cfg-judul").value,
+          logo: linkLogoDrive,
+          warnaMenu: document.getElementById("cfg-wMenu").value,
+          warnaSidebar: document.getElementById("cfg-wSide").value,
+          alamatSekolah: document.getElementById("cfg-alamat").value,
+          linkUjian: document.getElementById("cfg-link").value,
+          judulKartu: document.getElementById("cfg-judulKartu").value
+        };
+        
+        google.script.run.withSuccessHandler(function(status) {
+        if (btn) {
+          btn.innerText = "SIMPAN KONFIGURASI PERMANEN";
+          btn.disabled = false;
+        }
+        if(status) {
+          alert("Konfigurasi dan Logo Berhasil Diperbarui!");
+          // Mengganti lokasi.reload() dengan memanggil ulang fungsi muat data agar tidak ngebleng
+          if (typeof muatKonfigurasiSistem === "function") {
+            muatKonfigurasiSistem(); 
+          }
+        } else {
+          alert("Gagal menyimpan perubahan ke database.");
+        }
+      }).withFailureHandler(function(err) {
+        if (btn) {
+          btn.innerText = "SIMPAN KONFIGURASI PERMANEN";
+          btn.disabled = false;
+        }
+        alert("Server Error: " + err.toString());
+        }).simpanKonfigurasi(p);
+      }).withFailureHandler(function(err) {
+        if (btn) {
+          btn.innerText = "SIMPAN KONFIGURASI PERMANEN";
+          btn.disabled = false;
+        }
+        alert("Gagal upload logo ke Drive: " + err.toString());
+      }).uploadGambarDrive(base64Logo, namaFileLogo, "logo_sekolah");
+    };
+    
+    reader.readAsDataURL(logoFile);
+  } 
+  
+  // JALUR 2: Jika hanya update Judul/Warna
+  else {
+    let p = {
+      judul: document.getElementById("cfg-judul").value,
+      logo: logoLama,
+      warnaMenu: document.getElementById("cfg-wMenu").value,
+      warnaSidebar: document.getElementById("cfg-wSide").value,
+      alamatSekolah: document.getElementById("cfg-alamat").value,
+      linkUjian: document.getElementById("cfg-link").value,
+      judulKartu: document.getElementById("cfg-judulKartu").value
+    };
+
+    google.script.run.withSuccessHandler(function(status) {
+      if (btn) {
+        btn.innerText = "SIMPAN KONFIGURASI PERMANEN";
+        btn.disabled = false;
+      }
+      if(status) {
+        alert("Konfigurasi Berhasil Diperbarui!");
+        if (typeof muatKonfigurasiSistem === "function") {
+          muatKonfigurasiSistem(); 
+        }
+      } else {
+        alert("Gagal menyimpan perubahan ke database.");
+      }
+    }).withFailureHandler(function(err) {
+      if (btn) {
+        btn.innerText = "SIMPAN KONFIGURASI PERMANEN";
+        btn.disabled = false;
+      }
+      alert("Server Error: " + err.toString());
+    }).simpanKonfigurasi(p);
+  }
+}
+
+    function logout() {
+      ActiveUser = {};
+      ActiveJadwal = {};
+      document.getElementById("formLogin").reset();
+      nonaktifkanModeSelfService(); // Matikan mode self-service saat kembali ke login
+      switchView("view-login");
+    }
+
+    // Variable flag untuk menandai apakah ujian sedang aktif pengerjaan
+let sedangUjianAktif = false; 
+
+// ================= MODE SELF-SERVICE (KIOSK) KHUSUS HALAMAN UJIAN =================
+var selfServiceAktif = false;
+var wakeLockSentinel = null; // Untuk menahan layar tetap nyala
+
+// Blokir shortcut keyboard berbahaya
+function blokirShortcut(e) {
+  // Ctrl+T (tab baru), Ctrl+W (tutup tab), Ctrl+N (window baru), F11 (fullscreen toggle)
+  // Ctrl+Shift+N (incognito), Alt+F4 (tutup window), Ctrl+Shift+T (restore tab)
+  if (
+    (e.ctrlKey && (e.key === 't' || e.key === 'T' || e.key === 'w' || e.key === 'W' || e.key === 'n' || e.key === 'N')) ||
+    (e.ctrlKey && e.shiftKey && (e.key === 'n' || e.key === 'N' || e.key === 't' || e.key === 'T')) ||
+    (e.key === 'F11') ||
+    (e.altKey && (e.key === 'F4' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) ||
+    (e.key === 'F5' && !e.ctrlKey) || // F5 refresh (bolehkan Ctrl+F5? tidak, blokir saja)
+    (e.ctrlKey && e.key === 'r' || e.key === 'R') || // Ctrl+R refresh
+    (e.ctrlKey && e.key === 'u' || e.key === 'U') || // Ctrl+U view source
+    (e.ctrlKey && e.key === 's' || e.key === 'S') || // Ctrl+S save
+    (e.ctrlKey && e.key === 'p' || e.key === 'P')    // Ctrl+P print
+  ) {
+    e.preventDefault();
+    e.stopPropagation();
+    return false;
+  }
+}
+
+// Blokir right-click / context menu
+function blokirKlikKanan(e) {
+  e.preventDefault();
+  return false;
+}
+
+// Blokir tombol BACK browser
+function blokirTombolBack() {
+  history.pushState(null, "", location.href);
+  window.onpopstate = function() {
+    if (selfServiceAktif) {
+      history.pushState(null, "", location.href);
+      // Jika siswa mencoba back saat ujian, anggap pelanggaran
+      if (sedangUjianAktif) {
+        mulaiToleransiPelanggaran("Mencoba keluar dengan tombol Back");
+      }
+    }
+  };
+}
+
+// Peringatan saat mencoba menutup/refresh tab
+function peringatanSebelumKeluar(e) {
+  if (selfServiceAktif && sedangUjianAktif) {
+    e.preventDefault();
+    e.returnValue = "Ujian sedang berlangsung! Anda yakin ingin keluar?";
+    return e.returnValue;
+  }
+}
+
+// Minta layar tetap nyala (Wake Lock API) - agar layar HP tidak mati saat ujian
+async function mintaWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      // Jika wake lock terlepas (misal pindah tab), coba minta lagi saat kembali
+      wakeLockSentinel.addEventListener('release', function() {
+        console.log('Wake Lock terlepas, akan diminta lagi saat kembali ke halaman');
+      });
+      console.log('Wake Lock AKTIF - Layar tetap nyala');
+    }
+  } catch (err) {
+    console.log('Wake Lock tidak didukung / gagal: ' + err.toString());
+  }
+}
+
+// Lepaskan wake lock (layar boleh mati lagi)
+function lepasWakeLock() {
+  if (wakeLockSentinel) {
+    try {
+      wakeLockSentinel.release();
+    } catch(e) {}
+    wakeLockSentinel = null;
+    console.log('Wake Lock DILEPAS');
+  }
+}
+
+// AKTIFKAN mode self-service (hanya di halaman ujian siswa)
+function aktifkanModeSelfService() {
+  if (selfServiceAktif) return;
+  selfServiceAktif = true;
+  
+  // 1. Minta fullscreen
+  mintaFullScreen();
+  
+  // 1b. Minta layar tetap nyala (tidak mati otomatis)
+  mintaWakeLock();
+  
+  // 2. Blokir right-click
+  document.addEventListener('contextmenu', blokirKlikKanan);
+  
+  // 3. Blokir shortcut keyboard
+  document.addEventListener('keydown', blokirShortcut);
+  
+  // 3b. Minta ulang Wake Lock saat halaman kembali aktif (setelah pindah tab)
+  document.addEventListener('visibilitychange', function cekWakeLock() {
+    if (!document.hidden && selfServiceAktif && sedangUjianAktif) {
+      mintaWakeLock();
+    }
+  });
+  
+  // 4. Blokir tombol back
+  blokirTombolBack();
+  
+  // 5. Peringatan sebelum menutup tab
+  window.addEventListener('beforeunload', peringatanSebelumKeluar);
+  
+  // 6. Nonaktifkan teks selection (copy paste)
+  document.body.style.userSelect = 'none';
+  document.body.style.webkitUserSelect = 'none';
+  
+  console.log("Mode Self-Service AKTIF (khusus halaman ujian)");
+}
+
+// NONAKTIFKAN mode self-service (saat kembali ke login / selesai ujian)
+function nonaktifkanModeSelfService() {
+  if (!selfServiceAktif) return;
+  selfServiceAktif = false;
+  
+  // Lepaskan wake lock (layar boleh mati lagi)
+  lepasWakeLock();
+  
+  // Hapus semua listener
+  document.removeEventListener('contextmenu', blokirKlikKanan);
+  document.removeEventListener('keydown', blokirShortcut);
+  window.removeEventListener('beforeunload', peringatanSebelumKeluar);
+  window.onpopstate = null;
+  
+  // Aktifkan kembali teks selection
+  document.body.style.userSelect = '';
+  document.body.style.webkitUserSelect = '';
+  
+  // Keluar dari fullscreen (jika sedang fullscreen)
+  if (cekStatusFullScreen()) {
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    else if (document.msExitFullscreen) document.msExitFullscreen();
+  }
+  
+  console.log("Mode Self-Service NON-AKTIF");
+}
+
+function mulaiSesiUjianClient() {
+  switchView("view-siswa");
+
+  // AKTIFKAN MODE SELF-SERVICE (fullscreen + blokir shortcut + blokir back)
+  aktifkanModeSelfService();
+  
+  JawabanSiswa = {};
+  IndexSoalAktif = 0;
+  sedangUjianAktif = true; 
+  // Pasang listener untuk mengembalikan fullscreen jika siswa keluar
+  pasangListenerFullScreen();
+
+  let mapelAktif = ActiveJadwal.mapel;
+  let kelasAktif = ActiveJadwal.kelas;
+
+  google.script.run.withSuccessHandler(function(list) {
+    ListSoalUjian = list;
+    buildNavigasiNomor();
+    tampilkanSoal(0);
+    
+    // 1. Jalankan sistem keamanan terlebih dahulu
+    aktifkanSistemKeamananAntiCheat();
+    
+    // 2. AMBIL DURASI DARI OBJECT GLOBAL YANG TERBUKTI 90 MENIT
+    let durasiFinal = 30;
+    if (typeof ActiveJadwal === "object" && ActiveJadwal !== null) {
+      durasiFinal = ActiveJadwal.durasi || ActiveJadwal.timer || 30;
+    }
+
+    // 3. BERI JEDA 1 DETIK (1000ms) SEBELUM TIMER UTAMA DINYALAKAN
+    // Taktik ini untuk menanti dan menghancurkan interval siluman yang mungkin aktif duluan
+    setTimeout(function() {
+      // ============================================================
+      // HITUNG DURASI EFEKTIF: berhenti pada yang LEBIH DULU habis
+      // 1. Durasi ujian (misal 15 menit sejak masuk)
+      // 2. Batas akhir jadwal (misal jam 21:00)
+      // ============================================================
+      let durasiEfektif = parseInt(durasiFinal);
+      if (ActiveJadwal && ActiveJadwal.waktuSelesai) {
+        try {
+          let batasJadwalMs = new Date(ActiveJadwal.waktuSelesai).getTime();
+          let sekarangMs = new Date().getTime();
+          let sisaDetikSampaiBatas = Math.floor((batasJadwalMs - sekarangMs) / 1000);
+          
+          if (sisaDetikSampaiBatas <= 0) {
+            // Sudah lewat batas jadwal -> langsung selesai
+            durasiEfektif = 0;
+            console.log("SUDAH LEWAT batas akhir jadwal -> ujian langsung selesai");
+          } else {
+            let sisaMenitSampaiBatas = Math.ceil(sisaDetikSampaiBatas / 60);
+            if (sisaMenitSampaiBatas < durasiEfektif) {
+              // Batas jadwal lebih dulu tiba -> gunakan sisa waktu sampai batas jadwal
+              durasiEfektif = sisaMenitSampaiBatas;
+              console.log("Durasi dipotong karena batas akhir jadwal: " + durasiEfektif + " menit (dari " + durasiFinal + " menit)");
+            }
+          }
+        } catch(e) {
+          console.log("Gagal parse waktu selesai jadwal, pakai durasi penuh: " + e.toString());
+        }
+      }
+      
+      console.log("Memulai Timer Ujian - Durasi Efektif: " + durasiEfektif + " Menit");
+      mulaiCountdownTimer(durasiEfektif);
+    }, 1000);
+
+  }).getSoalSiswa(mapelAktif, kelasAktif);
+}
+// ================= SISTEM ANTI-CHEAT DENGAN TOLERANSI 5 DETIK =================
+// Variabel global untuk sistem toleransi
+var timerToleransiPelanggaran = null;
+var jumlahPelanggaran = 0;
+var BATAS_MAKSIMAL_PELANGGARAN = 3; // Diskualifikasi setelah 3x keluar (bisa diatur)
+var WAKTU_TOLERANSI_DETIK = 5; // Siswa punya 5 detik untuk kembali sebelum didiskualifikasi
+
+// Perbaikan fungsi Anti-Cheat agar tidak bocor ke Admin/Guru
+function aktifkanSistemKeamananAntiCheat() {
+  // Hapus listener lama terlebih dahulu agar tidak double register
+  document.onvisibilitychange = null;
+  window.onblur = null;
+  window.onfocus = null;
+  jumlahPelanggaran = 0;
+  if (timerToleransiPelanggaran) { clearTimeout(timerToleransiPelanggaran); timerToleransiPelanggaran = null; }
+
+  // Listener: Saat halaman TIDAK TERLIHAT (layar mati / pindah app / notifikasi penuh)
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden && sedangUjianAktif) {
+      mulaiToleransiPelanggaran("Layar Mati / Pindah Aplikasi");
+    } else if (!document.hidden && sedangUjianAktif) {
+      // Siswa kembali ke halaman ujian
+      batalkanToleransiPelanggaran();
+    }
+  });
+
+  // Listener: Saat window KEHILANGAN FOKUS (notifikasi pesan muncul di atas layar)
+  window.addEventListener('blur', function() {
+    if (sedangUjianAktif) {
+      mulaiToleransiPelanggaran("Notifikasi / Keluar dari Layar Ujian");
+    }
+  });
+
+  // Listener: Saat window KEMBALI FOKUS (siswa kembali ke ujian)
+  window.addEventListener('focus', function() {
+    if (sedangUjianAktif) {
+      batalkanToleransiPelanggaran();
+    }
+  });
+}
+
+// Mulai hitung mundur toleransi (belum didiskualifikasi)
+function mulaiToleransiPelanggaran(alasan) {
+  if (!sedangUjianAktif) return;
+  if (timerToleransiPelanggaran) return; // Hindari double trigger
+
+  // Tampilkan peringatan di layar (toast sederhana)
+  tampilkanPeringatanPelanggaran();
+
+  // Mulai timer toleransi 5 detik
+  timerToleransiPelanggaran = setTimeout(function() {
+    // Jika setelah 5 detik masih belum kembali -> BARU didiskualifikasi
+    if (sedangUjianAktif) {
+      picuDiskualifikasiOtomatis(alasan + " (Lebih dari " + WAKTU_TOLERANSI_DETIK + " detik)");
+    }
+  }, WAKTU_TOLERANSI_DETIK * 1000);
+}
+
+// Batalkan toleransi (siswa kembali ke halaman ujian dalam waktu toleransi)
+function batalkanToleransiPelanggaran() {
+  if (timerToleransiPelanggaran) {
+    clearTimeout(timerToleransiPelanggaran);
+    timerToleransiPelanggaran = null;
+    jumlahPelanggaran++;
+    sembunyikanPeringatanPelanggaran();
+    
+    // Coba minta fullscreen kembali
+    if (sedangUjianAktif && !cekStatusFullScreen()) {
+      mintaFullScreen();
+    }
+    
+    // Jika sudah melebihi batas pelanggaran -> diskualifikasi
+    if (jumlahPelanggaran >= BATAS_MAKSIMAL_PELANGGARAN) {
+      picuDiskualifikasiOtomatis("Keluar dari ujian sebanyak " + jumlahPelanggaran + " kali");
+    }
+  }
+}
+
+// Tampilkan peringatan visual saat terdeteksi keluar
+function tampilkanPeringatanPelanggaran() {
+  var div = document.getElementById("peringatan-pelanggaran");
+  if (!div) {
+    div = document.createElement("div");
+    div.id = "peringatan-pelanggaran";
+    div.style.cssText = "position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#ffc107;color:#000;padding:12px 24px;border-radius:8px;font-weight:bold;z-index:99999;box-shadow:0 4px 12px rgba(0,0,0,0.3);font-size:14px;text-align:center;max-width:90%;";
+    document.body.appendChild(div);
+  }
+  var sisa = BATAS_MAKSIMAL_PELANGGARAN - jumlahPelanggaran;
+  div.innerHTML = "⚠️ PERINGATAN: Terdeteksi keluar dari layar ujian!<br>Kembalikan dalam " + WAKTU_TOLERANSI_DETIK + " detik atau didiskualifikasi!<br>(Sisa toleransi: " + sisa + "x lagi)";
+  div.style.display = "block";
+}
+
+function sembunyikanPeringatanPelanggaran() {
+  var div = document.getElementById("peringatan-pelanggaran");
+  if (div) div.style.display = "none";
+}
+
+function picuDiskualifikasiOtomatis(alasan) {
+  if (!sedangUjianAktif) return; // Mencegah kecelakaan trigger di luar sesi ujian
+  
+  // Bersihkan timer toleransi
+  if (timerToleransiPelanggaran) { clearTimeout(timerToleransiPelanggaran); timerToleransiPelanggaran = null; }
+  sembunyikanPeringatanPelanggaran();
+  
+  // Matikan flag agar tidak terjadi looping trigger modal
+  sedangUjianAktif = false; 
+  nonaktifkanModeSelfService(); // Matikan mode self-service saat didiskualifikasi
+  
+  // Ambil data siswa dengan aman
+  let namaSiswa = (typeof ActiveUser !== 'undefined' && ActiveUser && ActiveUser.nama) ? ActiveUser.nama : "Siswa";
+  let kelasSiswa = (typeof ActiveJadwal !== 'undefined' && ActiveJadwal && ActiveJadwal.kelas) ? ActiveJadwal.kelas : "-";
+  let mapelSiswa = (typeof ActiveJadwal !== 'undefined' && ActiveJadwal && ActiveJadwal.mapel) ? ActiveJadwal.mapel : "-";
+  
+  // Periksa keberadaan elemen sebelum mengisi teks (mencegah crash di halaman admin/login)
+  let elNama = document.getElementById("modal-nama");
+  let elKelas = document.getElementById("modal-kelas");
+  let elMapel = document.getElementById("modal-mapel");
+  
+  if (elNama) elNama.innerText = namaSiswa;
+  if (elKelas) elKelas.innerText = kelasSiswa;
+  if (elMapel) elMapel.innerText = mapelSiswa;
+  
+  // Tampilkan Modal Diskualifikasi Anda (sesuaikan ID dengan elemen HTML Anda jika berbeda)
+  let modalDis = document.getElementById("idModalDiskualifikasi");
+  if (modalDis) {
+    modalDis.style.display = "block";
+  } else {
+    // Cadangan jika nama ID modal Anda adalah modalHasil
+    tampilkanModalHasilAkhir({nama: namaSiswa, kelas: kelasSiswa, mapel: mapelSiswa, nilai: 0, benar: 0, total: 0}, "DISKUALIFIKASI: " + alasan);
+  }
+  
+  // Otomatis paksa kirim ke server dengan status "Diskualifikasi"
+  if (typeof JawabanSiswa === 'undefined') JawabanSiswa = {};
+  google.script.run.withSuccessHandler(function(res) {
+     console.log("Siswa berhasil didiskualifikasi secara sistem.");
+  }).submitJawaban(namaSiswa, kelasSiswa, mapelSiswa, JawabanSiswa, "Terdiskualifikasi: " + alasan);
+}
+
+// --- FIX: Fungsi ini sekarang ditutup dengan benar di sini ---
+function selesaiUjianNormal() {
+  sedangUjianAktif = false;
+  window.onblur = null;
+  document.onvisibilitychange = null;
+  if (timerToleransiPelanggaran) { clearTimeout(timerToleransiPelanggaran); timerToleransiPelanggaran = null; }
+  sembunyikanPeringatanPelanggaran();
+  nonaktifkanModeSelfService(); // Matikan mode self-service saat ujian selesai
+}
+
+function mulaiCountdownTimer(durasiMenit) {
+  let menit = parseInt(durasiMenit);
+  if (isNaN(menit) || menit <= 0) {
+    menit = 30; // Fallback jika durasi tidak valid
+  }
+
+  let waktuSelesai = new Date().getTime() + menit * 60 * 1000;
+  
+  if (typeof CountdownInterval !== 'undefined') {
+    clearInterval(CountdownInterval);
+  }
+  
+  CountdownInterval = setInterval(() => {
+    let sekarang = new Date().getTime();
+    let selisih = waktuSelesai - sekarang;
+    
+    let elTimer = document.getElementById("sis-timer");
+    if (!elTimer) return;
+
+    if (selisih <= 0) {
+      clearInterval(CountdownInterval);
+      elTimer.innerText = "00:00";
+      if (typeof prosesKunciUjianOtomatis === 'function') {
+        prosesKunciUjianOtomatis("Waktu Habis");
+      }
+    } else {
+      // PERBAIKAN: Hitung TOTAL MENIT murni tanpa modulo jam (% (1000*60*60))
+      let m = Math.floor(selisih / (1000 * 60));
+      let d = Math.floor((selisih % (1000 * 60)) / 1000);
+      
+      // Tampilkan format menit:detik (contoh: 91:00)
+      elTimer.innerText = (m < 10 ? "0" : "") + m + ":" + (d < 10 ? "0" : "") + d;
+    }
+  }, 1000);
+}
+
+function buildNavigasiNomor() {
+  let box = document.getElementById("box-navigasi-nomor");
+  if (!box) return;
+  box.innerHTML = "";
+  ListSoalUjian.forEach((s, idx) => {
+    let btn = document.createElement("div");
+    btn.id = "nav-no-" + idx;
+    
+    let sudahAdaJawaban = JawabanSiswa[s.id] && JawabanSiswa[s.id].toString().trim() !== "";
+    let classTerjawab = sudahAdaJawaban ? " terjawab" : "";
+    
+    btn.className = "nomor-nav bg-light text-dark" + classTerjawab;
+    btn.innerText = idx + 1;
+    btn.onclick = () => tampilkanSoal(idx);
+    box.appendChild(btn);
+  });
+}
+
+function tampilkanSoal(index) {
+  IndexSoalAktif = index;
+  document.querySelectorAll(".nomor-nav").forEach(el => el.classList.remove("aktif"));
+
+  let navEl = document.getElementById("nav-no-" + index);
+  if(navEl) navEl.classList.add("aktif");
+
+  document.getElementById("sis-nomor-display").innerText = "Soal No. " + (index + 1);
+
+  let s = ListSoalUjian[index];
+  document.getElementById("sis-tipe-display").innerText = s.tipe === "PG" ? "Pilihan Ganda (PG)" : "Essay / Uraian";
+
+  let currentJwb = JawabanSiswa[s.id] || "";
+
+  // Escape teks soal agar tanggal, simbol (<, >, &), dan rumus tidak merusak HTML,
+  // lalu render rumus matematika (KaTeX) setelah HTML dimasukkan.
+  let pertanyaanHtml = escHtml(s.pertanyaan).replace(/\r?\n/g, "<br>");
+  let htmlKonten = `<p class="fs-5 mb-3" style="white-space: pre-line;">${pertanyaanHtml}</p>`;
+
+  const gambarSoal = normalisasiLinkGambar(s.gambar);
+  if (gambarSoal) {
+    htmlKonten = `<img src="${escHtml(gambarSoal)}" class="img-soal mb-3" alt="Gambar soal">` + htmlKonten;
+  }
+
+  if(s.tipe === "PG") {
+    let opsi = ['A', 'B', 'C', 'D', 'E'];
+    let teksOpsi = [s.opsiA, s.opsiB, s.opsiC, s.opsiD, s.opsiE];
+    let idEsc = escHtml(s.id);
+
+    htmlKonten += `<div class="d-flex flex-column gap-2 mt-2">`;
+    opsi.forEach((o, i) => {
+      if(teksOpsi[i] && String(teksOpsi[i]).trim() !== "") {
+        let checked = currentJwb === o ? "checked" : "";
+        htmlKonten += `
+          <label class="p-2 border rounded d-flex align-items-center" style="cursor:pointer;">
+            <input type="radio" name="opsiRadio" value="${o}" ${checked} class="me-3" onchange="simpanJawabanSiswa('${idEsc}', '${o}')">
+            <span><b>${o}.</b> <span class="teks-opsi">${escHtml(teksOpsi[i]).replace(/\r?\n/g, "<br>")}</span></span>
+          </label>`;
+      }
+    });
+    htmlKonten += `</div>`;
+  } else {
+    htmlKonten += `
+      <div class="mt-3">
+        <label class="form-label fw-bold">Tuliskan Jawaban Anda:</label>
+        <textarea class="form-control" rows="4" oninput="simpanJawabanSiswa('${escHtml(s.id)}', this.value)" placeholder="Ketik jawaban di sini...">${escHtml(currentJwb)}</textarea>
+      </div>`;
+  }
+
+  const kontainer = document.getElementById("sis-area-soal-konten");
+  kontainer.innerHTML = htmlKonten;
+  // Render semua rumus $...$ / $$...$$ pada soal & opsi setelah elemen terpasang
+  renderMathAll(kontainer);
+}
+
+function simpanJawabanSiswa(soalId, value) {
+  JawabanSiswa[soalId] = value;
+  let navEl = document.getElementById("nav-no-" + IndexSoalAktif);
+  if(value.trim() !== "") {
+    if(navEl) navEl.classList.add("terjawab");
+  } else {
+    if(navEl) navEl.classList.remove("terjawab");
+  }
+}
+
+function prosesKunciUjianOtomatis(alasanKecurangan) {
+  clearInterval(CountdownInterval);
+  window.onblur = null;
+  sedangUjianAktif = false;
+  google.script.run.withSuccessHandler(function(res) {
+    tampilkanModalHasilAkhir(res, "DISKUALIFIKASI: " + alasanKecurangan);
+  }).submitJawaban(ActiveUser.nama, ActiveUser.kelas, ActiveJadwal.mapel, JawabanSiswa, alasanKecurangan);
+}
+
+function konfirmasiSelesaiUjian() {
+
+  // TANDAI UJIAN SUDAH SELESAI (agar fullscreen tidak dipaksa kembali)
+  sedangUjianAktif = false;
+  if (timerToleransiPelanggaran) { clearTimeout(timerToleransiPelanggaran); timerToleransiPelanggaran = null; }
+  sembunyikanPeringatanPelanggaran();
+  if(confirm("Apakah Anda yakin ingin menyelesaikan ujian? Lembar jawaban akan langsung dikirim.")) {
+    clearInterval(CountdownInterval);
+    window.onblur = null;
+    sedangUjianAktif = false;
+    nonaktifkanModeSelfService(); // Matikan mode self-service
+    google.script.run.withSuccessHandler(function(res) {
+      tampilkanModalHasilAkhir(res, "Normal");
+    }).submitJawaban(ActiveUser.nama, ActiveUser.kelas, ActiveJadwal.mapel, JawabanSiswa, "Normal");
+  } else {
+    // Jika batal, aktifkan kembali
+    sedangUjianAktif = true;
+  }
+}
+
+function tampilkanModalHasilAkhir(res, judulCustom) {
+  let mdlEl = document.getElementById('modalHasil');
+  if(!mdlEl) return;
+  let mdl = bootstrap.Modal.getOrCreateInstance(mdlEl);
+  
+  let elemenJudul = document.getElementById("mdl-res-status"); 
+  let elemenAngkaBesar = document.getElementById("mdl-res-nilai");
+  let elemenDetailBawah = document.getElementById("mdl-res-detail");
+  
+  document.getElementById("mdl-res-nama").innerText = "Nama: " + res.nama;
+  document.getElementById("mdl-res-meta").innerText = "Kelas: " + res.kelas + " | Mapel: " + res.mapel;
+
+  let apakahCurang = false;
+  if (judulCustom && (!judulCustom.includes("Normal") && !judulCustom.includes("Ujian Selesai") && !judulCustom.includes("Waktu Habis"))) {
+    apakahCurang = true;
+  }
+
+  if (apakahCurang) {
+    if (elemenJudul) {
+      elemenJudul.innerText = "DISKUALIFIKASI";
+      elemenJudul.style.color = "#dc3545";
+    }
+    if (elemenAngkaBesar) {
+      elemenAngkaBesar.innerHTML = `<span style="font-size: 2.5rem; font-weight: bold; color: #dc3545;">Diskualifikasi</span>`;
+    }
+    if (elemenDetailBawah) {
+      elemenDetailBawah.innerText = "Ujian Anda dibatalkan secara otomatis karena melanggar aturan sistem.";
+      elemenDetailBawah.style.color = "#dc3545";
+    }
+  } else {
+    // Format baru: angka benar besar = jumlah benar PG, dengan fallback kompatibilitas
+    let jmlBenar = res.benar || 0;
+    let jmlTotalPG = (res.totalPG && res.totalPG > 0) ? res.totalPG : res.total;
+    if (elemenJudul) {
+      elemenJudul.innerText = "Ujian Selesai!";
+      elemenJudul.style.color = "#198754";
+    }
+    if (elemenAngkaBesar) {
+      elemenAngkaBesar.innerHTML = jmlBenar;
+      elemenAngkaBesar.style.color = "#198754";
+    }
+    if (elemenDetailBawah) {
+      elemenDetailBawah.innerHTML = 'dari ' + jmlTotalPG + ' soal PG';
+      elemenDetailBawah.style.color = "#212529";
+    }
+  }
+  mdl.show();
+}
+
+function tutupModalHasil() {
+
+  // MATIKAN FULLSCREEN SAAT KEMBALI KE HALAMAN UTAMA
+  sedangUjianAktif = false;
+  try {
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    else if (document.msExitFullscreen) document.msExitFullscreen();
+  } catch(e) {}
+  let mdlEl = document.getElementById('modalHasil');
+  if(mdlEl) {
+    let instance = bootstrap.Modal.getInstance(mdlEl);
+    if(instance) instance.hide();
+  }
+  logout();
+}
+
+function formatWaktuLokal(stringTanggal) {
+  try {
+    let d = new Date(stringTanggal);
+    if (isNaN(d.getTime())) return stringTanggal; 
+    
+    let hari = ("0" + d.getDate()).slice(-2);
+    let bulan = ("0" + (d.getMonth() + 1)).slice(-2);
+    let tahun = d.getFullYear();
+    let jam = ("0" + d.getHours()).slice(-2);
+    let menit = ("0" + d.getMinutes()).slice(-2);
+    
+    return `${hari}/${bulan}/${tahun} - ${jam}:${menit} WIB`;
+  } catch(e) {
+    return stringTanggal;
+  }
+}
+
+function formatTeksKeDatetimeInput(teks) {
+  try {
+    let bersih = teks.replace(" WIB", "").trim();
+    let komponen = bersih.split(" - ");
+    let tglPart = komponen[0].split("/");
+    return `${tglPart[2]}-${tglPart[1]}-${tglPart[0]}T${komponen[1]}`;
+  } catch(e) {
+    return "";
+  }
+}
+
+function muatDataHasilUjianOtomatis() {
+  let tEl = document.getElementById("tabel-hasil-data");
+  if(!tEl) return;
+  tEl.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Mengecek & menyinkronkan data dari server...</td></tr>`;
+  
+  google.script.run
+    .withSuccessHandler(function(dataHasil) {
+      let htmlTabel = "";
+      
+      if (!dataHasil || dataHasil.length === 0) {
+        htmlTabel = `<tr><td colspan="6" class="text-center text-muted">Belum ada data hasil ujian masuk.</td></tr>`;
+      } else {
+        dataHasil.forEach(function(item) {
+          let warnaStatus = "text-success fw-bold"; 
+          if (item.status.includes("Diskualifikasi") || item.status.includes("Sanksi")) {
+            warnaStatus = "text-danger fw-bold"; 
+          } else if (item.status.includes("Waktu Habis")) {
+            warnaStatus = "text-warning fw-bold"; 
+          }
+          
+          htmlTabel += `
+            <tr>
+              <td><strong>${item.nama}</strong></td>
+              <td>${item.kelas}</td>
+              <td><span class="badge bg-secondary">${item.mapel}</span></td>
+              <td class="text-center">${item.benar} / ${item.totalSoal}</td>
+              <td class="text-center fw-bold text-primary">${item.nilai}</td>
+              <td><span class="${warnaStatus}">${item.status}</span></td>
+            </tr>
+          `;
+        });
+      }
+      
+      tEl.innerHTML = htmlTabel;
+    })
+    .withFailureHandler(function(err) {
+      tEl.innerHTML = `<tr><td colspan="6" class="text-center text-danger">Gagal memuat data: ${err.message}</td></tr>`;
+    })
+    .ambilDataHasilUjianAdmin();
+}
+
+let dataHasilGlobal = []; // Menyimpan master data hasil ujian dari spreadsheet
+
+// 1. FUNGSI UNTUK MEMUAT & MENAMPILKAN DATA DENGAN OPSI FILTER DYNAMIC
+function muatHasilUjian() {
+  var tbody = document.getElementById('tabel-hasil-body');
+  if (!tbody) return;
+
+  tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Mengambil data dari server...</td></tr>';
+
+  google.script.run.withSuccessHandler(function(data) {
+    if (!data || data.length === 0) {
+      dataHasilGlobal = [];
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Belum ada data hasil ujian.</td></tr>';
+      return;
+    }
+
+    // PERBAIKAN 1: Simpan data asli dari server ke variabel global
+    dataHasilGlobal = data;
+
+    // PERBAIKAN 2: Isi pilihan dropdown filter secara otomatis
+    isipilihanFilter(data);
+
+    // PERBAIKAN 3: Render data awal ke tabel
+    renderTabelHasil(dataHasilGlobal);
+
+  }).withFailureHandler(function(err) {
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">Gagal mengambil data: ' + err.message + '</td></tr>';
+  }).getHasilUjian();
+}
+
+// 2. FUNGSI UNTUK MENGISI DROPDOWN KELAS & MAPEL OTOMATIS
+function isipilihanFilter(data) {
+  const selKelas = document.getElementById("filter-kelas");
+  const selMapel = document.getElementById("filter-mapel");
+  if (!selKelas || !selMapel) return;
+
+  let listKelas = new Set();
+  let listMapel = new Set();
+
+  data.forEach(item => {
+    if (item.kelas) listKelas.add(item.kelas);
+    if (item.mapel) listMapel.add(item.mapel);
+  });
+
+  let htmlKelas = '<option value="">-- Semua Kelas --</option>';
+  listKelas.forEach(k => {
+    htmlKelas += `<option value="${k}">${k}</option>`;
+  });
+  selKelas.innerHTML = htmlKelas;
+
+  let htmlMapel = '<option value="">-- Semua Mapel --</option>';
+  listMapel.forEach(m => {
+    htmlMapel += `<option value="${m}">${m}</option>`;
+  });
+  selMapel.innerHTML = htmlMapel;
+}
+
+// 3. FUNGSI MENYARING / FILTER DATA SESUAI INPUT USER
+function terapkanFilterHasil() {
+  const qNama = (document.getElementById("filter-nama")?.value || '').toLowerCase().trim();
+  const qKelas = document.getElementById("filter-kelas")?.value || '';
+  const qMapel = document.getElementById("filter-mapel")?.value || '';
+
+  const hasilFiltered = dataHasilGlobal.filter(item => {
+    const matchNama = !qNama || (item.nama && item.nama.toLowerCase().includes(qNama));
+    const matchKelas = !qKelas || item.kelas === qKelas;
+    const matchMapel = !qMapel || item.mapel === qMapel;
+    return matchNama && matchKelas && matchMapel;
+  });
+
+  renderTabelHasil(hasilFiltered);
+}
+
+// 4. FUNGSI RENDER HASIL FILTER KE TABEL HTML
+function renderTabelHasil(data) {
+  const tbody = document.getElementById("tabel-hasil-body");
+  if (!tbody) return;
+
+  if (!data || data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Data tidak ditemukan.</td></tr>`;
+    return;
+  }
+
+  let html = "";
+  data.forEach(item => {
+    // Deteksi total soal secara otomatis dari item.total atau jumlah jawaban
+    let totalSoal = item.total || item.totalSoal || 0;
+    if (!totalSoal && item.jawaban) {
+      totalSoal = Array.isArray(item.jawaban) ? item.jawaban.length : Object.keys(item.jawaban).length;
+    }
+
+    let teksBenarTotal = `${item.benar || 0}/${totalSoal}`;
+
+    html += `
+      <tr>
+        <td class="fw-bold">${item.nama || '-'}</td>
+        <td>${item.kelas || '-'}</td>
+        <td><span class="badge bg-secondary">${item.mapel || '-'}</span></td>
+        <td><b>${teksBenarTotal}</b></td>
+        <td><span class="badge bg-primary">${item.nilai || 0}</span></td>
+        <td><span class="badge ${item.status === 'Normal' ? 'bg-success' : 'bg-warning'}">${item.status || '-'}</span></td>
+      </tr>
+    `;
+  });
+  tbody.innerHTML = html;
+}
+
+// 5. FUNGSI MENGUNDUH DATA HASIL YANG TERFILTER KE EXCEL (LENGKAP DENGAN JAWABAN SISWA)
+// 5. FUNGSI MENGUNDUH DATA HASIL YANG TERFILTER KE EXCEL
+function downloadHasilExcel() {
+  const listData = window.dataHasilGlobal || (typeof dataHasilGlobal !== 'undefined' ? dataHasilGlobal : []);
+
+  const qNama = (document.getElementById("filter-nama")?.value || '').toLowerCase().trim();
+  const qKelas = document.getElementById("filter-kelas")?.value || '';
+  const qMapel = document.getElementById("filter-mapel")?.value || '';
+
+  const dataExport = listData.filter(item => {
+    const matchNama = !qNama || (item.nama && item.nama.toLowerCase().includes(qNama));
+    const matchKelas = !qKelas || item.kelas === qKelas;
+    const matchMapel = !qMapel || item.mapel === qMapel;
+    return matchNama && matchKelas && matchMapel;
+  });
+
+  if (dataExport.length === 0) {
+    return alert("Tidak ada data hasil ujian yang dapat diunduh!");
+  }
+
+  // Parser khusus memecah format string "1: B, 2: A, 3: C" menjadi Objek {1: "B", 2: "A", 3: "C"}
+  function parseFormatJawaban(str) {
+    let mapJwb = {};
+    if (!str || typeof str !== 'string') return mapJwb;
+
+    const regex = /(\d+)\s*:\s*([^,]+)/g;
+    let match;
+    while ((match = regex.exec(str)) !== null) {
+      let noSoal = parseInt(match[1], 10);
+      let isiJawaban = match[2].trim();
+      mapJwb[noSoal] = isiJawaban;
+    }
+    return mapJwb;
+  }
+
+  // 1. Cari Jumlah Soal Terbanyak
+  let maxSoal = 0;
+  dataExport.forEach(item => {
+    let totalVal = parseInt(item.total, 10) || 0;
+    if (totalVal > maxSoal) maxSoal = totalVal;
+  });
+
+  if (maxSoal === 0) maxSoal = 12; // Fallback standar jika total tidak terdeteksi
+
+  // 2. Susun Header (A - F + No. 1 s/d No Soal Terakhir)
+  const headers = [["Nama Siswa", "Kelas", "Mapel", "Benar/Total", "Nilai", "Status Keamanan"]];
+  for (let i = 1; i <= maxSoal; i++) {
+    headers[0].push("No. " + i);
+  }
+
+  // 3. Susun Baris Data Siswa
+  const rows = dataExport.map(item => {
+    let mapJwb = parseFormatJawaban(item.jawaban);
+    let totalSoal = item.total || maxSoal;
+    
+    let rowData = [
+      item.nama || "",
+      item.kelas || "",
+      item.mapel || "",
+      `${item.benar || 0}/${totalSoal}`,
+      item.nilai || 0,
+      item.status || ""
+    ];
+
+    // Petakan jawaban ke Kolom G, H, I, dst. berdasarkan nomor soal
+    for (let i = 1; i <= maxSoal; i++) {
+      let jwb = mapJwb[i] !== undefined ? mapJwb[i] : "-";
+      rowData.push(jwb);
+    }
+
+    return rowData;
+  });
+
+  // 4. Generate File Excel
+  const wsData = headers.concat(rows);
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  // Lebar Kolom
+  let colWidths = [{ wch: 25 }, { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 10 }, { wch: 30 }];
+  for (let i = 1; i <= maxSoal; i++) colWidths.push({ wch: 8 });
+  ws['!cols'] = colWidths;
+
+  XLSX.utils.book_append_sheet(wb, ws, "Rekap_Hasil_Ujian");
+
+  let namaFile = "Rekap_Hasil_Ujian";
+  if (qMapel) namaFile += "_" + qMapel;
+  if (qKelas) namaFile += "_Kelas_" + qKelas;
+
+  XLSX.writeFile(wb, namaFile + ".xlsx");
+}
+
+function switchAdminTab(tabName) {
+  // 1. Sembunyikan semua konten tab
+  document.querySelectorAll('.tab-adm-content').forEach(function(el) {
+    el.classList.add('d-none');
+  });
+
+  // 2. Reset status aktif di sidebar
+  document.querySelectorAll('#adm-sidebar .nav-link').forEach(function(link) {
+    link.classList.remove('fw-bold', 'text-warning');
+  });
+
+  // 3. Normalisasi ID target
+  var targetId = tabName.startsWith('tab-') ? tabName : 'tab-' + tabName;
+  var targetTab = document.getElementById(targetId);
+
+  if (targetTab) {
+    targetTab.classList.remove('d-none');
+  }
+
+  // 4. Highlight menu aktif
+  var activeLink = document.querySelector(`#adm-sidebar a[onclick*="'${tabName}'"]`);
+  if (activeLink) {
+    activeLink.classList.add('fw-bold', 'text-warning');
+  }
+
+  // 5. Update Judul Header
+  var titleMap = {
+    'tab-dash': 'Dashboard',
+    'tab-user': 'Manajemen User',
+    'tab-jadwal': 'Jadwal Ujian',
+    'tab-soal': 'Bank Soal Ujian',
+    'tab-hasil': 'Rekapitulasi Hasil Ujian',
+    'tab-konfig': 'Konfigurasi Aplikasi'
+  };
+  
+  var headerTitle = document.getElementById('adm-title-tab');
+  if (headerTitle) {
+    headerTitle.innerText = titleMap[targetId] || 'Panel Admin';
+  }
+
+  // 6. TRIGER OTOMATIS LOAD DATA SESUAI TAB
+  if (targetId === 'tab-user') {
+    if (typeof muatDataUser === 'function') muatDataUser();
+    else if (typeof srvGetUsers === 'function') srvGetUsers();
+  } else if (targetId === 'tab-hasil') {
+    if (typeof muatHasilUjian === 'function') muatHasilUjian();
+  } else if (targetId === 'tab-jadwal') {
+    if (typeof muatDataJadwalOtomatis === 'function') muatDataJadwalOtomatis();
+  }
+}
+  </script>
+</body>
+</html>
